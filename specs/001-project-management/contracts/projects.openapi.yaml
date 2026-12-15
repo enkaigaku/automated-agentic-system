@@ -1,0 +1,273 @@
+openapi: 3.1.0
+info:
+  title: ResearchOS 本地项目接口
+  version: 0.1.0
+  description: |
+    所有写请求要求 Idempotency-Key。每次主动提交使用新键，重试沿用原键和原内容。
+    变更成功或原请求重放均返回原始提交回执。按 projectId 重新读取最新状态。
+    结构错误返回 400，合法结构的字段错误返回 422，冲突返回 409。
+    写请求的响应不符合该操作与状态码的结构时，保留原幂等键与命令待核对。收到有效成功回执后，详情读取失败只重试 GET。
+servers:
+  - url: /api
+paths:
+  /projects:
+    get:
+      operationId: listProjects
+      parameters:
+        - in: query
+          name: archived
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: 按修改时间降序、标识升序排列的项目摘要
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProjectSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '503': { $ref: '#/components/responses/ReadUnavailable' }
+    post:
+      operationId: createProject
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+            example:
+              name: 东京独居老人市场
+              topic: 东京独居老人占老年人口的比例如何变化？
+              objective: ''
+              scope: ''
+              budgetInput: ''
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/CreateConflict' }
+        '422': { $ref: '#/components/responses/InvalidFields' }
+        '503': { $ref: '#/components/responses/WriteUnavailable' }
+  /projects/{projectId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: getProject
+      responses:
+        '200':
+          description: 草稿或归档项目的最新详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ReadUnavailable' }
+    put:
+      operationId: updateProject
+      description: 按开始编辑时固定的 expectedVersion 替换五个可编辑字段。传空串清除可选值。
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion, fields]
+              properties:
+                expectedVersion: { $ref: '#/components/schemas/Version' }
+                fields: { $ref: '#/components/schemas/ProjectInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidFields' }
+        '503': { $ref: '#/components/responses/WriteUnavailable' }
+  /projects/{projectId}/archive:
+    post:
+      operationId: archiveProject
+      description: expectedVersion 绑定确认弹窗打开时展示的版本。冲突后须核对新版并重新确认。
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion]
+              properties:
+                expectedVersion: { $ref: '#/components/schemas/Version' }
+      responses:
+        '200': { $ref: '#/components/responses/Committed' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/WriteUnavailable' }
+components:
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    Version:
+      type: integer
+      minimum: 1
+    ProjectInput:
+      description: 五个键均发送。名称、主题去除空白后必填，其余可用空串表示未设置。
+      type: object
+      additionalProperties: false
+      required: [name, topic, objective, scope, budgetInput]
+      properties:
+        name: { type: string }
+        topic: { type: string }
+        objective: { type: string }
+        scope: { type: string }
+        budgetInput:
+          type: string
+          description: 日元原文，非空时按数据模型中的分组和范围规则校验。
+          examples: ['', '1', '５０００', '5,000', '999999999']
+    ProjectSummary:
+      type: object
+      required: [id, name, topic, updatedAt, archivedAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1 }
+        topic: { type: string, minLength: 1 }
+        updatedAt: { type: string, format: date-time }
+        archivedAt: { type: [string, 'null'], format: date-time }
+        version: { $ref: '#/components/schemas/Version' }
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectSummary'
+        - type: object
+          required: [createdAt, objective, scope, budgetJpy, missingFields, readyForPlanning, artifactRefs]
+          properties:
+            createdAt: { type: string, format: date-time }
+            objective: { type: [string, 'null'], minLength: 1 }
+            scope: { type: [string, 'null'], minLength: 1 }
+            budgetJpy: { type: [integer, 'null'], minimum: 1, maximum: 999999999 }
+            missingFields:
+              type: array
+              uniqueItems: true
+              items: { enum: [objective, scope, budgetJpy] }
+            readyForPlanning:
+              type: boolean
+              description: 仅在未归档且没有缺项时为真。申请规划另需授权。
+            artifactRefs:
+              type: array
+              items:
+                type: object
+                required: [artifactId, label]
+                properties:
+                  artifactId: { type: string }
+                  label: { type: string }
+    Receipt:
+      type: object
+      required: [projectId, committedVersion]
+      additionalProperties: false
+      properties:
+        projectId: { type: string, format: uuid }
+        committedVersion: { $ref: '#/components/schemas/Version' }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [BAD_REQUEST, NOT_FOUND, KEY_REUSED, VERSION_CONFLICT, ARCHIVED, INVALID_FIELDS, READ_FAILED, WRITE_FAILED, RESULT_UNKNOWN]
+        message: { type: string, minLength: 1 }
+        fields:
+          type: object
+          minProperties: 1
+          propertyNames:
+            enum: [name, topic, objective, scope, budgetInput]
+          additionalProperties: { type: string, minLength: 1 }
+      if:
+        properties:
+          code: { const: INVALID_FIELDS }
+      then:
+        required: [fields]
+      else:
+        not:
+          required: [fields]
+  responses:
+    Committed:
+      description: 已提交的原始回执，包含创建、更新或归档后的版本号
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Receipt' }
+    BadRequest:
+      description: 请求结构、参数或幂等键格式错误
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code: { const: BAD_REQUEST }
+    NotFound:
+      description: 目标项目不存在
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code: { const: NOT_FOUND }
+    CreateConflict:
+      description: 同一幂等键已用于另一命令
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code: { const: KEY_REUSED }
+    Conflict:
+      description: KEY_REUSED 表示同键异命令，VERSION_CONFLICT 或 ARCHIVED 时重读详情并保留输入
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code: { enum: [KEY_REUSED, VERSION_CONFLICT, ARCHIVED] }
+    InvalidFields:
+      description: fields 按输入字段列出全部校验错误
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code: { const: INVALID_FIELDS }
+    ReadUnavailable:
+      description: 读取失败，可重试原查询
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code: { const: READ_FAILED }
+    WriteUnavailable:
+      description: WRITE_FAILED 已确认未提交，RESULT_UNKNOWN 需用原键及原命令核对
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code: { enum: [WRITE_FAILED, RESULT_UNKNOWN] }
