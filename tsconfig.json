@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "apps/web/src",
+    "apps/web/vite.config.ts",
+    "packages/*/src",
+    "packages/database/drizzle.config.ts",
+    "tests",
+    "playwright.config.ts",
+    "vitest.config.ts"
+  ]
+}

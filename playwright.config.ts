@@ -1,0 +1,15 @@
+import { defineConfig } from '@playwright/test'
+import { existsSync } from 'node:fs'
+export default defineConfig({
+  testDir: 'tests/e2e',
+  workers: 2,
+  timeout: 25000,
+  use: {
+    serviceWorkers: 'block',
+    launchOptions: {
+      executablePath:
+        process.env.CHROMIUM_PATH ||
+        (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+    },
+  },
+})

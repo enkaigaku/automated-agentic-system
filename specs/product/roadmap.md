@@ -31,6 +31,6 @@
 
 ## SPEC-001 进度
 
-[项目管理](../001-project-management/spec.md)已完成 Analyze，按[任务清单](../001-project-management/tasks.md)在功能分支中交付并验收。
+2026-12-15，[项目管理](../001-project-management/spec.md)完成 Implement 和 Verify。[任务清单](../001-project-management/tasks.md)中的 T001 至 T026 已完成，12 项[离线验收](../001-project-management/quickstart.md#结果记录)通过。下一项为 SPEC-002 研究规划，先明确规划授权、预算和计划版本的验收条件。
 
 严格 TypeScript 和 pnpm 工作区组织模块化单体。TanStack Start 统一承载 React 页面与 Server Routes，TanStack Router 负责导航，Vite 和 Nitro 构建本地 Node.js 应用。Drizzle ORM 通过 better-sqlite3 访问 SQLite。项目管理独立于 Agent Runtime。
