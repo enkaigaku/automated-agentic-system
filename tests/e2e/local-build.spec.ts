@@ -1,5 +1,13 @@
 import { test, expect, complete } from './fixtures'
 
+test('T025 从临时目录用包装脚本重启后可读取原项目', async ({ app, page }) => {
+  const id = await app.seed(complete)
+  await app.restart()
+  await page.goto('/projects/' + id)
+  await expect(page.locator('h1')).toHaveText(complete.name)
+  await expect(page.locator('dd').last()).toHaveText('100 日元')
+})
+
 test('T025 五项操作、错误 JSON 和移动端直接打开', async ({ page: p, app, baseURL }) => {
   const id = await app.seed(complete)
   const path = '/api/projects/' + id

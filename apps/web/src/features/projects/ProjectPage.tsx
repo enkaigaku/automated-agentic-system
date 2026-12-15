@@ -73,12 +73,21 @@ function pendingInput(command: Command | null) {
   if (command?.action === 'update') return command.body.fields
 }
 
+function editBase(project?: Project, recovered?: Command | null) {
+  if (!project) return
+  // A recovered command can outlive its snapshot. Even a failed replay must not
+  // promote the old fields to a newer version loaded during navigation.
+  const version = recovered?.action === 'update' ? recovered.body.expectedVersion : project.version
+  const initial = version === project.version ? formValues(project) : null
+  return { id: project.id, version, initial }
+}
+
 export function ProjectPage({ project }: { project?: Project }) {
   const router = useRouter()
   const navigate = useNavigate()
   const [pending, setPending] = useState(() => recover(project?.id))
   const [editing, setEditing] = useState(!project || pending?.action === 'update')
-  const [base, setBase] = useState(project)
+  const [base, setBase] = useState(() => editBase(project, pending))
   const [conflictingVersion, setConflictingVersion] = useState<number>()
   const [fresh, setFresh] = useState(project)
   const latest = project && fresh && fresh.version > project.version ? fresh : project
@@ -92,7 +101,8 @@ export function ProjectPage({ project }: { project?: Project }) {
   const [saved, setSaved] = useState(() => !!project && state.createdId === project.id)
   const inFlight = useRef(false)
   const leaving = useRef(false)
-  const dirty = editing && JSON.stringify(values) !== JSON.stringify(formValues(base))
+  const dirty =
+    editing && JSON.stringify(values) !== JSON.stringify(base ? base.initial : formValues())
   const blocked = useBlocker({
     shouldBlockFn: () => !leaving.current && (busy || dirty || !!pending),
     enableBeforeUnload: busy || dirty || !!pending,
@@ -127,7 +137,7 @@ export function ProjectPage({ project }: { project?: Project }) {
 
   function reset(snapshot = latest) {
     setValues(formValues(snapshot))
-    setBase(snapshot)
+    setBase(editBase(snapshot))
     setConflictingVersion(undefined)
     setEditing(false)
     setProblem(undefined)

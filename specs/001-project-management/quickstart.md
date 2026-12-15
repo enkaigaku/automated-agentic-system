@@ -57,6 +57,14 @@
 
 ## 结果记录
 
+### PR #1 首轮审查回归
+
+对 [首轮 Claude 审查](https://github.com/enkaigaku/automated-agentic-system/pull/1#issuecomment-7734078263) 及 [恢复版本问题](https://github.com/enkaigaku/automated-agentic-system/pull/1#discussion_r4928984986) 补充验证。类型检查、37 项 Vitest 测试、生产构建和 21 项 Playwright 测试全部通过。下方保留首版验收数据。
+
+- AC-06 按[金额规则](data-model.md#金额规则)验证 `0005`、`0,001`、`00,500` 分别保存为 5、1、500 日元。
+- T025 从临时工作目录通过包装脚本导入生产入口。修复前找不到迁移日志，改按模块位置定位后能重开原项目。
+- AC-10 刷新后重放旧版本修改，模拟 SQLite 写锁导致明确失败。修复前页面失去原版本约束，修复后必须核对新版才可再次保存，原输入可查，最新预算保留。
+
 ### v0.1 · 2026-12-15
 
 本次验证覆盖 T001 至 T026 和 FR-01 至 FR-10。环境为 Linux、Node.js 24.22.3、pnpm 11.25.0、Chromium 156.0.8078.79。依赖基线为 TanStack Start 1.170.1、Vite 8.4.2、Nitro 3.0.261211-rc、Drizzle ORM 0.45.4、better-sqlite3 13.2.0。锁文件 SHA-256 为 `7f1ffeb965f70b11ffa4a125ff869b8472d7ef16960b0a1101761515e01fad38`。

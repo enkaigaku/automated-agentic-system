@@ -76,14 +76,10 @@ export const test = base.extend<{ app: App }>({
           await once(child, 'exit')
         }
       }
-      async function start(cwd: string) {
+      async function start(cwd: string, entry = 'apps/web/.output/server/index.mjs') {
         child = spawn(
           process.execPath,
-          [
-            '--import',
-            resolve('tests/e2e/offline.mjs'),
-            resolve('apps/web/.output/server/index.mjs'),
-          ],
+          ['--import', resolve('tests/e2e/offline.mjs'), resolve(entry)],
           {
             cwd,
             env: {
@@ -116,7 +112,7 @@ export const test = base.extend<{ app: App }>({
           db,
           restart: async () => {
             await stop()
-            await start(dir)
+            await start(dir, 'tests/e2e/start-server.mjs')
           },
           counts: () =>
             db!
@@ -126,7 +122,11 @@ export const test = base.extend<{ app: App }>({
               .get(),
           seed: async (input = draft) => {
             const result = await context.request.post(origin + '/api/projects', {
-              headers: { Origin: origin, Connection: 'close', 'Idempotency-Key': crypto.randomUUID() },
+              headers: {
+                Origin: origin,
+                Connection: 'close',
+                'Idempotency-Key': crypto.randomUUID(),
+              },
               data: input,
             })
             expect(result.status()).toBe(200)
