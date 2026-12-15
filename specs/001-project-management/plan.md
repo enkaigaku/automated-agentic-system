@@ -100,6 +100,7 @@ flowchart LR
 | P-03、P-06 | 记录预算与申请规划授权分开，零外部计费 | AC-04 至 AC-06、AC-11，全部场景检查外部请求 |
 | P-04、P-05 | 最小日志、原子回执、错误分类、冲突保护 | AC-03、AC-08 至 AC-12，检查重放与日志内容 |
 | P-07、P-08 | 严格类型、输入与返回值校验、离线测试 | 类型检查、契约样例、真实临时库、浏览器验收 |
+| P-11 | 统一 Prettier、ESLint 和依赖边界规则 | `pnpm verify` 及 `tests/lint.test.mjs` |
 | P-10 | 项目 ID 与数据库独立于运行时、会话、沙箱 | AC-01、AC-04、AC-11 跨重启重读，遵循 [ADR-001](../../docs/architecture/decisions/ADR-001-agent-runtime-abstraction.md) |
 
 本设计覆盖 MVP-01。[实施任务](tasks.md)列出前置依赖、涉及文件、完成条件和验收映射。实施后按验证矩阵记录结果。

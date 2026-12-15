@@ -4,12 +4,16 @@
 
 ## 验证证据
 
+在仓库根目录执行 `pnpm verify` 并记录各步结果。
+
+- [ ] `pnpm format:check`
+- [ ] `pnpm lint`（零警告）
 - [ ] `pnpm typecheck`
 - [ ] `pnpm test`
 - [ ] `pnpm build`
 - [ ] `pnpm test:e2e`
 
-记录未运行的检查、迁移风险、授权或费用影响及回退方式。
+记录规则豁免理由、未运行的检查、迁移风险、授权或费用影响及回退方式。
 
 ## 审查与合并
 

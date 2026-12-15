@@ -13,9 +13,9 @@ import { list } from '../../features/projects/api'
 import { Loading, ReadError, time } from '../../features/projects/Common'
 
 export const Route = createFileRoute('/projects/')({
-  ssr: false,
   validateSearch: (search): { archived?: boolean } =>
     search.archived === true || search.archived === 'true' ? { archived: true } : {},
+  ssr: false,
   loaderDeps: ({ search }) => ({ archived: !!search.archived }),
   loader: ({ deps }) => list(deps.archived),
   pendingComponent: Loading,

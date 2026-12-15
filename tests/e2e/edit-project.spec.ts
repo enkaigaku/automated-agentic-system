@@ -1,3 +1,4 @@
+import { decodeError } from '../../packages/projects/src'
 import { test, expect, btn, fill, edit, draft, complete, inject, restore } from './fixtures'
 
 for (const tie of [false, true])
@@ -81,7 +82,9 @@ test('AC-06 页面与接口的预算样例', async ({ page: p, app, baseURL }) =
       data: { expectedVersion: 6, fields: { ...complete, budgetInput: raw } },
     })
     expect(response.status()).toBe(422)
-    expect((await response.json()).fields.budgetInput).toMatch(error)
+    expect(
+      decodeError('update', response.status(), await response.json())?.fields?.budgetInput,
+    ).toMatch(error)
   }
   expect(await (await p.request.get('/api/projects/' + id)).json()).toMatchObject({
     version: 6,

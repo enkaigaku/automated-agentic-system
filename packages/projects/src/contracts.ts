@@ -69,7 +69,9 @@ export class ProjectError extends Error {
 }
 
 const errorSchema = z.strictObject({
-  code: z.enum(Object.keys(statusByCode) as [ErrorCode, ...ErrorCode[]]),
+  code: z.custom<ErrorCode>(
+    (code) => typeof code === 'string' && Object.hasOwn(statusByCode, code),
+  ),
   message: z.string().min(1),
   fields: z.partialRecord(inputSchema.keyof(), z.string().min(1)).optional(),
 })

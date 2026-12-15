@@ -152,7 +152,7 @@ v0.1 · Tasks · [需求规格](spec.md) · [技术设计](plan.md) · [数据�
 - [x] T026 汇总离线验收证据
   - 依赖：T006、T009、T019、T022、T024、T025。关联：FR-01 至 FR-10 / AC-01 至 AC-12。
   - 文件：`specs/001-project-management/quickstart.md` 的结果记录区、`specs/001-project-management/tasks.md`。
-  - 完成条件：依次执行 `pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm test:e2e`。逐项记录构建版本、场景、测试、结果和失败重试证据。确认模型调用及费用均为零。失败项保持开放。
+  - 完成条件：执行 `pnpm verify`，包括格式、静态检查、类型检查、测试、构建和浏览器验收。逐项记录构建版本、场景、测试、结果和失败重试证据。确认模型调用及费用均为零。失败项保持开放。
 
 ## 验收追溯索引
 

@@ -19,7 +19,7 @@ async function request<T>(
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) })
     const body: unknown = await response.json()
     if (response.status === 200) return schema.parse(body)
-    throw decodeError(operation, response.status, body)
+    throw decodeError(operation, response.status, body) ?? new Error('无法识别的 API 响应')
   } catch (error) {
     if (error instanceof ProjectError) throw error
     if (operation === 'get' || operation === 'list')

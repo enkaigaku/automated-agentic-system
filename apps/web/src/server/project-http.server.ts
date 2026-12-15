@@ -7,8 +7,11 @@ function classify(error: unknown, op: Operation) {
   if (error instanceof ProjectError) return error
   if (op === 'list' || op === 'get') return new ProjectError('READ_FAILED', '读取失败，请重试。')
   // Failures raised inside an aborted SQLite statement roll back its transaction.
-  const code = (error as { code?: string })?.code
-  if (code?.startsWith('SQLITE_CONSTRAINT') || code === 'SQLITE_READONLY' || code === 'SQLITE_BUSY')
+  const code = error instanceof Error && 'code' in error ? error.code : undefined
+  if (
+    typeof code === 'string' &&
+    (code.startsWith('SQLITE_CONSTRAINT') || code === 'SQLITE_READONLY' || code === 'SQLITE_BUSY')
+  )
     return new ProjectError('WRITE_FAILED', '保存失败，请重试。')
   return new ProjectError('RESULT_UNKNOWN', '提交结果待核对，请按原请求重试。')
 }

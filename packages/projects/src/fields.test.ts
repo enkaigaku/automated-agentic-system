@@ -12,9 +12,9 @@ test('AC-02 必填与金额错误一起返回', () => {
     expect.objectContaining({
       code: 'INVALID_FIELDS',
       fields: {
-        name: expect.any(String),
-        topic: expect.any(String),
-        budgetInput: expect.stringContaining('金额'),
+        name: '请填写项目名称',
+        topic: '请填写研究主题',
+        budgetInput: '金额应在 1 至 999,999,999 日元之间',
       },
     }),
   )

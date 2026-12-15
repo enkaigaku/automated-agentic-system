@@ -10,12 +10,14 @@
 
 开发模式使用 `pnpm dev`。生产模式先执行 `pnpm build`，再执行 `pnpm start`。打开终端输出的回环地址，访问 `/projects`。本地项目默认保存在 `~/.research-os/projects.sqlite`。手工验证可以将 `RESEARCH_OS_DATA_DIR` 设为独立的绝对目录，重启时保持该值。Playwright 自动创建并清理测试目录。
 
-完整验收按下表顺序执行。
+在根目录执行 `pnpm verify`，本地与 CI 共用下表的检查顺序。
 
 | 命令 | 预期检查 |
 | --- | --- |
+| `pnpm format:check` | 按工作区 Prettier 设置检查格式，不写回文件 |
+| `pnpm lint` | ESLint 检查类型使用、异步处理、Hooks、路由及模块边界，零警告通过 |
 | `pnpm typecheck` | 严格模式检查所有工作区，浏览器不依赖数据库驱动 |
-| `pnpm test` | Vitest 运行领域规则、HTTP 契约和临时 SQLite 文件集成测试 |
+| `pnpm test` | Vitest 运行领域规则、HTTP 契约和临时 SQLite 文件集成测试，再用 Node.js 测试 ESLint 规则 |
 | `pnpm build` | 通过 Vite、TanStack Start 和 Nitro 生成本地 Node.js 服务与浏览器资源 |
 | `pnpm test:e2e` | Playwright 在临时目录启动构建产物，完成下表的浏览器场景，结束后释放服务与测试目录 |
 
@@ -56,6 +58,10 @@
 3. 写入已确认。放行创建并确认客户端取得成功回执，让该 ID 的首次详情 GET 返回 503 配 `READ_FAILED`。恢复后点击重试，应只读取原 ID 并显示详情。统计整个分支的创建 POST 恰好一次，最终项目和回执各一条。
 
 ## 结果记录
+
+### Phase 0.5 代码质量检查
+
+按锁文件离线安装后运行 `pnpm verify`。格式检查、ESLint（零警告）、类型检查和生产构建均通过。37 项 Vitest 测试、4 项 ESLint 规则测试和 21 项 Chromium 测试全部通过。[规则测试](../../tests/lint.test.mjs)覆盖数据库与模型 SDK 导入限制、服务端合法导入、异步和类型安全、React Hooks 与 TanStack 路由规则。
 
 ### PR #1 首轮审查回归
 

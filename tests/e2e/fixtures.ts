@@ -6,6 +6,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
+import { receiptSchema } from '../../packages/projects/src'
 
 export { expect }
 export const draft = {
@@ -34,12 +35,13 @@ export async function replay(p: Page, req: Request) {
     method: req.method(),
     headers: {
       origin: new URL(req.url()).origin,
+      'content-type': 'application/json',
       'idempotency-key': req.headers()['idempotency-key'],
     },
-    data: req.postDataJSON(),
+    data: req.postData() ?? undefined,
   })
   expect(result.status()).toBe(200)
-  return result.json()
+  return receiptSchema.parse(await result.json())
 }
 
 type App = {
@@ -49,6 +51,7 @@ type App = {
   counts: () => unknown
 }
 export const test = base.extend<{ app: App }>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright requires destructuring even without dependencies.
   baseURL: async ({}, use) => {
     const server = createServer().listen(0, '127.0.0.1')
     await once(server, 'listening')
@@ -130,7 +133,7 @@ export const test = base.extend<{ app: App }>({
               data: input,
             })
             expect(result.status()).toBe(200)
-            return (await result.json()).projectId
+            return receiptSchema.parse(await result.json()).projectId
           },
         })
       } finally {

@@ -1,6 +1,6 @@
 import { useLocation, useBlocker, useNavigate, useRouter } from '@tanstack/react-router'
 import { Archive, CheckCircle2, Pencil, RotateCw, FolderOpen } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   normalize,
   ProjectError,
@@ -62,7 +62,7 @@ function Details({ project }: { project: Project }) {
       <footer>
         更新于 {time(project.updatedAt)} · v{project.version}
         <br />
-        ID　{project.id}
+        ID {project.id}
       </footer>
     </article>
   )
@@ -97,8 +97,8 @@ export function ProjectPage({ project }: { project?: Project }) {
   const [problem, setProblem] = useState<ProjectError>()
   const [storageFailed, setStorageFailed] = useState(false)
   const [busy, setBusy] = useState(false)
-  const state = useLocation({ select: (l) => l.state })
-  const [saved, setSaved] = useState(() => !!project && state.createdId === project.id)
+  const createdId = useLocation({ select: (l) => l.state.createdId })
+  const [saved, setSaved] = useState(() => !!project && createdId === project.id)
   const inFlight = useRef(false)
   const leaving = useRef(false)
   const dirty =
@@ -109,35 +109,32 @@ export function ProjectPage({ project }: { project?: Project }) {
     withResolver: true,
   })
   const stale = editing && base && latest && base.version !== latest.version
-  const conflict = !!stale || (problem?.status === 409 && problem.code !== 'KEY_REUSED')
+  const staleArchive = !!archive && archive.version !== latest?.version
+  const conflict =
+    !!stale || staleArchive || (problem?.status === 409 && problem.code !== 'KEY_REUSED')
   const needsRefresh = latest && latest.version === (conflictingVersion ?? base?.version)
   const locked = busy || !!pending
   const archived = !!latest?.archivedAt
 
   // A background refresh is comparison data only. Never attach its version to the user's old fields.
-  async function refresh() {
-    if (!project) return
-    const next = await get(project.id)
+  const projectId = project?.id
+  const refresh = useCallback(async () => {
+    if (!projectId) return
+    const next = await get(projectId)
     setFresh((current) => (!current || next.version > current.version ? next : current))
-    return next
-  }
+  }, [projectId])
   useEffect(() => {
     function onFocus() {
       if (!inFlight.current) void refresh().catch(() => {})
     }
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
-  }, [project?.id])
-  useEffect(() => {
-    if (archive && archive.version !== latest?.version) {
-      setArchive(undefined)
-      setProblem(new ProjectError('VERSION_CONFLICT', '项目已更新，请核对后重新确认。'))
-    }
-  }, [archive, latest?.version])
+  }, [refresh])
 
   function reset(snapshot = latest) {
     setValues(formValues(snapshot))
     setBase(editBase(snapshot))
+    setArchive(undefined)
     setConflictingVersion(undefined)
     setEditing(false)
     setProblem(undefined)
@@ -271,7 +268,7 @@ export function ProjectPage({ project }: { project?: Project }) {
       ) : pending ? (
         <div className="alert" role="alert">
           提交结果待核对{storageFailed ? '，暂存不可用，请勿刷新页面' : ''}
-          <button className="secondary" onClick={() => send(pending)}>
+          <button className="secondary" onClick={() => void send(pending)}>
             <RotateCw />
             重试核对
           </button>
@@ -332,7 +329,7 @@ export function ProjectPage({ project }: { project?: Project }) {
           )
         )}
       </section>
-      {archive && (
+      {archive && !staleArchive && (
         <ArchiveProject
           snapshot={archive}
           onCancel={() => setArchive(undefined)}

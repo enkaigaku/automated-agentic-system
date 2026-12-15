@@ -26,7 +26,7 @@ export function ReadError({ error }: { error: unknown }) {
         {saved && !missing && <p role="status">项目已保存，重试只会重新读取详情。</p>}
         <h2>{missing ? '找不到这个项目' : '暂时无法读取项目'}</h2>
         {!missing && (
-          <button className="secondary" onClick={() => router.invalidate()}>
+          <button className="secondary" onClick={() => void router.invalidate()}>
             <RotateCw />
             重试读取
           </button>

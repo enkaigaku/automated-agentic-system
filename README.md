@@ -21,6 +21,14 @@ pnpm dev
 
 ## 验证
 
-依次运行 `pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm test:e2e`。浏览器验收使用临时数据库，支持通过 `CHROMIUM_PATH` 选择浏览器。详见[离线验收指南](specs/001-project-management/quickstart.md)。
+提交前在仓库根目录运行 `pnpm verify`，与 GitHub CI 使用相同的检查顺序。浏览器验收使用临时数据库。首次运行前可用 `pnpm exec playwright install chromium` 安装浏览器，也可通过 `CHROMIUM_PATH` 选择已安装的 Chromium。详见[离线验收指南](specs/001-project-management/quickstart.md)。
+
+| 命令 | 作用 |
+| --- | --- |
+| `pnpm format:check` / `pnpm format` | 检查格式或用 Prettier 写回文件 |
+| `pnpm lint` / `pnpm lint:fix` | 运行 ESLint 或应用可自动修复的规则。任何警告都会使检查失败 |
+| `pnpm verify` | 依次检查格式、ESLint、类型、测试、生产构建和浏览器场景。首个失败会中止后续步骤 |
+
+[ESLint 配置](eslint.config.mjs)检查 TypeScript 类型、Promise、React Hooks、TanStack Router 和模块依赖。[Prettier 排除清单](.prettierignore)保留文档、契约样例和生成文件的原始布局。
 
 [产品路线图](specs/product/roadmap.md) · [项目管理规格](specs/001-project-management/spec.md) · [技术设计](specs/001-project-management/plan.md) · [实施任务](specs/001-project-management/tasks.md) · [PR 审查流程](docs/development/review-workflow.md)
