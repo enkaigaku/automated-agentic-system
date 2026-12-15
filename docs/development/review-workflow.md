@@ -4,10 +4,14 @@
 
 ## 自动检查
 
-- [CI](../../.github/workflows/ci.yml) 在 PR 上安装锁定版本的依赖，运行类型检查、Vitest、生产构建和 Playwright。测试使用独立临时库，不需要任何模型凭证。
-- [Claude review](../../.github/workflows/claude-review.yml) 处理同仓库用户分支的非草稿 PR，触发时机包括创建、重开、转为可审查和提交更新。外部 fork 不调用 Claude。更新会取消同一 PR 的旧审查。
+- [CI](../../.github/workflows/ci.yml) 在 PR 和 main 推送上安装锁定版本的依赖，执行 `pnpm verify`。依次运行 Prettier、ESLint（零警告）、类型检查、Vitest、静态规则回归、生产构建和 Playwright。测试使用独立临时库，不需要任何模型凭证。
+- 仅当 `verify` 成功后，CI 才调用 [Claude review](../../.github/workflows/claude-review.yml) 处理同仓库用户分支的非草稿 PR，触发时机包括创建、重开、转为可审查和提交更新。外部 fork 不调用 Claude。更新会取消同一 PR 的旧审查。
 - Claude Sonnet 根据 [CLAUDE.md](../../CLAUDE.md) 核对变更。审查任务只授予读取权限，使用临时 GitHub 令牌和仓库 Secret `CLAUDE_CODE_OAUTH_TOKEN`。不配置 API Key 兜底。每次运行会使用订阅额度，开发审查用量与应用内的研究预算独立。
 - 另一个任务检查提交 SHA，仅向对应 PR 发布最新结果。该任务有评论权限，不检出代码，不接收 Claude 凭证。评论由 GitHub Actions 账号发出。检查成功仅表示报告已生成和发布，合并前仍要阅读报告并对照最新提交。
+
+## 依赖边界
+
+[静态规则](../../eslint.config.mjs)检查静态导入、再导出和使用字符串字面量的动态导入。前端页面不得引用数据库或服务端实现，项目领域层独立于 React、TanStack 和数据库。按 [ADR-001](../architecture/decisions/ADR-001-agent-runtime-abstraction.md)，业务层通过 Runtime Provider 调用模型。为后续的 Agent Runtime 预留 `packages/agent-runtime`，当前不引入模型 SDK。新增 SDK 或别名时更新规则和[回归测试](../../tests/lint.test.mjs)。客户端构建仍检查实际打包的模块，防止间接引入数据库。
 
 ## 如何处理审查意见
 

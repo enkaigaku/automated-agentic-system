@@ -1,6 +1,6 @@
 # ResearchOS 项目宪法
 
-版本 1.0.0 · 制定于 2026-12-14 · Phase 0 开发基线
+版本 1.1.0 · 修订于 2026-12-15 · Phase 0.5 工程基线
 
 本宪法约束 ResearchOS 的产品规格、技术设计、实现和评测。产品目标见[愿景](../../specs/product/vision.md)，首版交付标准见[范围](../../specs/product/scope.md)。
 
@@ -46,6 +46,10 @@ TypeScript 启用严格模式。在模型输出、外部工具和运行环境事
 
 业务层通过统一的 Runtime Provider 管理执行。项目、研究运行、证据、授权、预算与检查点的标识及存储独立于进程、SDK 会话和沙箱。首版使用本地执行，容器和 Kubernetes 适配路径见 [ADR-001](../../docs/architecture/decisions/ADR-001-agent-runtime-abstraction.md)。
 
+### P-11 自动检查代码质量
+
+工作区统一使用 Prettier 和 ESLint。合并前，格式检查、零警告静态检查、严格类型检查、自动测试、构建和浏览器验收须通过。依赖边界随架构变更同步更新，保留违规示例和合法用法作为回归测试。必须豁免规则时限定作用范围并说明原因。
+
 ## 规格驱动开发流程
 
 采用 GitHub Spec Kit 的工作流。每项功能使用 `specs/NNN-short-name/`，编号与[路线图](../../specs/product/roadmap.md)一致。
@@ -55,7 +59,7 @@ TypeScript 启用严格模式。在模型输出、外部工具和运行环境事
 | Specify / Clarify | `spec.md` 记录用户故事、FR、验收条件 AC、异常路径及已解决的歧义 |
 | Plan | `plan.md` 记录方案、受影响的原则及验证方法，按需补充数据模型、接口契约和 Agent 行为规格 |
 | Tasks / Analyze | `tasks.md` 标明任务依赖和对应的 FR、AC，检查遗漏、冲突、越界和宪法符合性 |
-| Implement / Verify | 按任务实现，记录测试结果和未通过的验收条件 |
+| Implement / Verify | 按任务实现，执行 `pnpm verify`，记录检查结果和未通过的验收条件 |
 | Evaluate | 对影响 Agent 行为的功能附评测结果和失败样例，其他功能注明适用性 |
 
 功能完成时，每项验收条件应能追溯到验证结果。失败项保持开放，调整验收条件须说明理由并重新验证。
@@ -64,4 +68,6 @@ TypeScript 启用严格模式。在模型输出、外部工具和运行环境事
 
 涉及原则的冲突在 Plan 阶段记录并解决。修订时列明动机、涉及原则、受影响的规格与迁移方式，同步检查产品文档、架构决策和评测。破坏既有约束的修改升主版本，新增原则升次版本，文字澄清升修订版本，保留原有编号。
 
-初版记录（2026-12-14）建立 P-01 至 P-10，覆盖证据质量、执行治理和运行环境可移植性。
+1.0.0（2026-12-14）建立 P-01 至 P-10，覆盖证据质量、执行治理和运行环境可移植性。
+
+1.1.0（2026-12-15）新增 P-11。为在代码审查前发现类型误用和越层依赖，工作区与 CI 统一采用 `pnpm verify`。同步落实 P-07、P-08、P-10，参见[审查流程](../../docs/development/review-workflow.md)与 [ADR-001](../../docs/architecture/decisions/ADR-001-agent-runtime-abstraction.md)。已有分支按更新后的锁文件安装依赖，无数据迁移。

@@ -1,0 +1,267 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "eb7e5dae-8a55-46d2-9edb-72233c697d38",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "tables": {
+    "projects": {
+      "name": "projects",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "topic": {
+          "name": "topic",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "objective": {
+          "name": "objective",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "budget_jpy": {
+          "name": "budget_jpy",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "projects_list": {
+          "name": "projects_list",
+          "columns": [
+            "(archived_at IS NOT NULL)",
+            "updated_at DESC",
+            "id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "name_required": {
+          "name": "name_required",
+          "value": "length(trim(name)) > 0"
+        },
+        "topic_required": {
+          "name": "topic_required",
+          "value": "length(trim(topic)) > 0"
+        },
+        "objective_valid": {
+          "name": "objective_valid",
+          "value": "objective IS NULL OR length(trim(objective)) > 0"
+        },
+        "scope_valid": {
+          "name": "scope_valid",
+          "value": "scope IS NULL OR length(trim(scope)) > 0"
+        },
+        "budget_valid": {
+          "name": "budget_valid",
+          "value": "budget_jpy IS NULL OR (typeof(budget_jpy)='integer' AND budget_jpy BETWEEN 1 AND 999999999)"
+        },
+        "version_valid": {
+          "name": "version_valid",
+          "value": "version >= 1"
+        },
+        "time_valid": {
+          "name": "time_valid",
+          "value": "updated_at >= created_at AND (archived_at IS NULL OR archived_at = updated_at)"
+        }
+      }
+    },
+    "project_receipts": {
+      "name": "project_receipts",
+      "columns": {
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "command_hash": {
+          "name": "command_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "committed_version": {
+          "name": "committed_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "project_receipts_project_id_committed_version_unique": {
+          "name": "project_receipts_project_id_committed_version_unique",
+          "columns": [
+            "project_id",
+            "committed_version"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "project_receipts_project_id_projects_id_fk": {
+          "name": "project_receipts_project_id_projects_id_fk",
+          "tableFrom": "project_receipts",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "receipt_version": {
+          "name": "receipt_version",
+          "value": "committed_version>=1"
+        }
+      }
+    },
+    "project_artifact_refs": {
+      "name": "project_artifact_refs",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "artifact_id": {
+          "name": "artifact_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "project_artifact_refs_project_id_projects_id_fk": {
+          "name": "project_artifact_refs_project_id_projects_id_fk",
+          "tableFrom": "project_artifact_refs",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "project_artifact_refs_project_id_artifact_id_pk": {
+          "columns": [
+            "project_id",
+            "artifact_id"
+          ],
+          "name": "project_artifact_refs_project_id_artifact_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {
+      "projects_list": {
+        "columns": {
+          "(archived_at IS NOT NULL)": {
+            "isExpression": true
+          },
+          "updated_at DESC": {
+            "isExpression": true
+          }
+        }
+      }
+    }
+  }
+}

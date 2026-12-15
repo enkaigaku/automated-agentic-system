@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { ESLint } from 'eslint'
+
+const eslint = new ESLint()
+const component = 'apps/web/src/features/projects/ProjectPage.tsx'
+const domain = 'packages/projects/src/fields.ts'
+const server = 'apps/web/src/server/projects.server.ts'
+
+// Use existing paths for TypeScript's project service without writing test files.
+async function rules(filePath, source) {
+  const [result] = await eslint.lintText(source, { filePath })
+  assert.equal(result.fatalErrorCount, 0, JSON.stringify(result.messages))
+  return result.messages.map((m) => m.ruleId)
+}
+
+test('页面和领域层不能直接访问数据库，服务端可访问', async () => {
+  for (const path of [component, domain]) {
+    for (const module of [
+      '@research/database',
+      'better-sqlite3',
+      '../../../packages/database/src',
+      '../../database/src',
+      '../server/projects.server',
+      './database.server',
+    ]) {
+      assert.deepEqual(await rules(path, "import '" + module + "'"), ['no-restricted-imports'])
+    }
+  }
+  assert.deepEqual(await rules(component, "void import('@research/database')"), [
+    'no-restricted-syntax',
+  ])
+  assert.deepEqual(await rules(server, "import '@research/database'"), [])
+})
+
+test('领域层不依赖 UI 框架，业务代码不直接调用模型 SDK', async () => {
+  for (const module of ['react', '@tanstack/react-router']) {
+    assert.deepEqual(await rules(domain, "import '" + module + "'"), ['no-restricted-imports'])
+  }
+  for (const path of [domain, component, server]) {
+    assert.deepEqual(await rules(path, "import '@anthropic-ai/claude-agent-sdk'"), [
+      'no-restricted-imports',
+    ])
+  }
+})
+
+test('类型感知规则拦截未处理的 Promise、显式 any 和不安全断言', async () => {
+  const result = await rules(
+    domain,
+    'Promise.resolve(1); export const f = (x: unknown): any => x as string',
+  )
+  for (const name of ['no-floating-promises', 'no-explicit-any', 'no-unsafe-type-assertion']) {
+    assert.ok(result.includes('@typescript-eslint/' + name), result.join(', '))
+  }
+})
+
+test('React Hooks 和 TanStack 路由规则对页面生效', async () => {
+  const hooks = await rules(component, 'export function Page() { if (location.hash) useState(1) }')
+  assert.ok(hooks.includes('react-hooks/rules-of-hooks'))
+  const route = await rules(
+    'apps/web/src/routes/projects/index.tsx',
+    "import { createFileRoute } from '@tanstack/react-router'; export const Route = createFileRoute('/projects/')({ ssr: false, validateSearch: () => ({}) })",
+  )
+  assert.ok(route.includes('@tanstack/router/create-route-property-order'))
+})

@@ -1,0 +1,27 @@
+import { defineConfig } from 'vite'
+import { tanstackStart } from '@tanstack/react-start/plugin/vite'
+import react from '@vitejs/plugin-react'
+import { nitro } from 'nitro/vite'
+export default defineConfig({
+  server: { host: '127.0.0.1' },
+  ssr: { external: ['better-sqlite3'] },
+  plugins: [
+    tanstackStart(),
+    nitro({ preset: 'node-server' }),
+    react(),
+    {
+      name: 'check-client-dependencies',
+      apply: 'build',
+      generateBundle(_, bundle) {
+        if (this.environment.name !== 'client') return
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type !== 'chunk') continue
+          for (const id of Object.keys(chunk.modules)) {
+            if (/better-sqlite3|drizzle-orm|packages\/database\/|database\.server\./.test(id))
+              this.error('Database dependency in browser bundle: ' + id)
+          }
+        }
+      },
+    },
+  ],
+})
