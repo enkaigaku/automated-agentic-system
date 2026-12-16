@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
 import { normalize, readiness } from './fields'
+
 const draft = {
   name: '  项目 ',
   topic: '主题\n换行　',

@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import stylistic from '@stylistic/eslint-plugin'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import ts from 'typescript-eslint'
 import prettier from 'eslint-config-prettier/flat'
@@ -43,11 +44,18 @@ export default defineConfig(
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     extends: [js.configs.recommended],
-    plugins: { 'import-x': importX },
+    plugins: { 'import-x': importX, '@stylistic': stylistic },
     rules: {
       'import-x/no-duplicates': 'error',
       'import-x/no-self-import': 'error',
       'import-x/first': 'error',
+      'import-x/newline-after-import': 'error',
+      // Prettier keeps blank lines but never adds them; --fix inserts them around exports.
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: 'export', next: '*' },
+        { blankLine: 'always', prev: '*', next: 'export' },
+      ],
     },
   },
   {

@@ -1,5 +1,6 @@
 import type { Project } from '@research/projects'
 import { Confirm } from './Common'
+
 export function ArchiveProject({
   snapshot,
   onCancel,

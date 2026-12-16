@@ -1,4 +1,5 @@
 import { test, expect, btn, edit, complete, replay } from './fixtures'
+
 test('AC-10 旧表单保留本地值，核对后基于新版编辑', async ({ page: a, context, app }) => {
   const b = await context.newPage()
   const id = await app.seed(complete)

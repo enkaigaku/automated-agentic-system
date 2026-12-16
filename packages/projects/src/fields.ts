@@ -20,6 +20,7 @@ export function normalize(input: ProjectInput) {
     budgetJpy,
   }
 }
+
 export function readiness(fields: ReturnType<typeof normalize>, archived: boolean) {
   const keys: Missing[] = ['objective', 'scope', 'budgetJpy']
   const missingFields = keys.filter((key) => fields[key] === null)

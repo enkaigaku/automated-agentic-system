@@ -27,12 +27,15 @@ async function request<T>(
     throw new ProjectError('RESULT_UNKNOWN', '提交结果待核对，请按原请求重试。')
   }
 }
+
 export function list(archived: boolean) {
   return request('list', '/api/projects?archived=' + archived, summarySchema.array())
 }
+
 export function get(id: string) {
   return request('get', '/api/projects/' + encodeURIComponent(id), projectSchema)
 }
+
 export async function submit(command: Command) {
   const target = command.action === 'create' ? '' : '/' + command.target
   const suffix = command.action === 'archive' ? '/archive' : ''

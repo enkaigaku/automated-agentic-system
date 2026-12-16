@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { onTestFinished } from 'vitest'
 import { openDatabase, type Database } from '../packages/database/src'
+
 export function tempDatabase() {
   const dir = mkdtempSync(join(tmpdir(), 'research-test-'))
   const connections: Database[] = []
@@ -17,6 +18,7 @@ export function tempDatabase() {
   })
   return { db: open(), open, dir }
 }
+
 export const input = {
   name: '项目',
   topic: '内部研究',
@@ -24,4 +26,5 @@ export const input = {
   scope: '测试',
   budgetInput: '５０００',
 }
+
 export const create = () => ({ action: 'create', body: input, key: crypto.randomUUID() }) as const

@@ -4,6 +4,7 @@ import { commandSchema, id, ProjectError, type Operation } from '@research/proje
 function invalid(): never {
   throw new ProjectError('BAD_REQUEST', '请求格式有误，请检查项目资料。')
 }
+
 export async function runProject(db: Database, op: Operation, request: Request, target?: string) {
   const url = new URL(request.url)
   const read = op === 'list' || op === 'get'

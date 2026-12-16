@@ -21,4 +21,5 @@ export function openDatabase(
     throw error
   }
 }
+
 export type Database = ReturnType<typeof openDatabase>

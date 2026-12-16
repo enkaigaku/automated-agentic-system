@@ -7,11 +7,17 @@ export const inputSchema = z.strictObject({
   scope: z.string(),
   budgetInput: z.string(),
 })
+
 export type ProjectInput = z.infer<typeof inputSchema>
+
 export type FieldErrors = Partial<Record<keyof ProjectInput, string>>
+
 export const version = z.int().positive()
+
 export const id = z.uuid()
+
 export const receiptSchema = z.strictObject({ projectId: id, committedVersion: version })
+
 export const summarySchema = z.strictObject({
   id,
   name: z.string().min(1),
@@ -20,9 +26,13 @@ export const summarySchema = z.strictObject({
   updatedAt: z.iso.datetime(),
   archivedAt: z.iso.datetime().nullable(),
 })
+
 export type Summary = z.infer<typeof summarySchema>
+
 const missing = z.enum(['objective', 'scope', 'budgetJpy'])
+
 export type Missing = z.infer<typeof missing>
+
 export const projectSchema = summarySchema.extend({
   createdAt: z.iso.datetime(),
   objective: z.string().min(1).nullable(),
@@ -32,15 +42,21 @@ export const projectSchema = summarySchema.extend({
   readyForPlanning: z.boolean(),
   artifactRefs: z.array(z.strictObject({ artifactId: z.string(), label: z.string() })),
 })
+
 export type Project = z.infer<typeof projectSchema>
+
 export const changeSchema = z.strictObject({ expectedVersion: version, fields: inputSchema })
+
 export const archiveSchema = z.strictObject({ expectedVersion: version })
+
 export const commandSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('create'), key: id, body: inputSchema }),
   z.strictObject({ action: z.literal('update'), key: id, target: id, body: changeSchema }),
   z.strictObject({ action: z.literal('archive'), key: id, target: id, body: archiveSchema }),
 ])
+
 export type Command = z.infer<typeof commandSchema>
+
 export type Operation = Command['action'] | 'list' | 'get'
 
 const statusByCode = {
@@ -54,7 +70,9 @@ const statusByCode = {
   WRITE_FAILED: 503,
   RESULT_UNKNOWN: 503,
 } as const
+
 export type ErrorCode = keyof typeof statusByCode
+
 export class ProjectError extends Error {
   constructor(
     readonly code: ErrorCode,

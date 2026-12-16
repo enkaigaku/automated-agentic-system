@@ -1,5 +1,6 @@
 import type { FieldErrors, Project, ProjectInput } from '@research/projects'
 import { ArrowRight, Check } from 'lucide-react'
+
 export function formValues(project?: Project): ProjectInput {
   return {
     name: project?.name ?? '',
@@ -9,6 +10,7 @@ export function formValues(project?: Project): ProjectInput {
     budgetInput: project?.budgetJpy?.toString() ?? '',
   }
 }
+
 const fields = [
   ['name', '项目名称', '例如：东京独居老人市场'],
   ['topic', '研究主题', '你希望回答什么问题？'],
@@ -25,6 +27,7 @@ type Props = {
   onSave: () => void
   onCancel: () => void
 }
+
 export function ProjectForm({
   creating,
   values,

@@ -40,6 +40,7 @@ export const projects = sqliteTable(
     index('projects_list').on(sql`(archived_at IS NOT NULL)`, sql`updated_at DESC`, t.id),
   ],
 )
+
 export const receipts = sqliteTable(
   'project_receipts',
   {
@@ -55,6 +56,7 @@ export const receipts = sqliteTable(
     check('receipt_version', sql`committed_version>=1`),
   ],
 )
+
 export const refs = sqliteTable(
   'project_artifact_refs',
   {

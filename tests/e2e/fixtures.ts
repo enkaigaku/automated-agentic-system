@@ -9,6 +9,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { receiptSchema } from '../../packages/projects/src'
 
 export { expect }
+
 export const draft = {
   name: '东京独居老人市场',
   topic: '独居人口趋势',
@@ -16,20 +17,27 @@ export const draft = {
   scope: '',
   budgetInput: '',
 }
+
 export const complete = { ...draft, objective: '预测需求', scope: '东京', budgetInput: '100' }
+
 export const inject =
   "CREATE TRIGGER fault BEFORE INSERT ON project_receipts BEGIN SELECT RAISE(ABORT,'fault'); END"
+
 export const restore = 'DROP TRIGGER fault'
+
 export const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+
 export async function fill(p: Page) {
   await p.goto('/projects/new')
   await p.locator('#name').fill(draft.name)
   await p.locator('#topic').fill(draft.topic)
 }
+
 export async function edit(p: Page, id: string) {
   await p.goto('/projects/' + id)
   await btn(p, '编辑项目').click()
 }
+
 export async function replay(p: Page, req: Request) {
   const result = await p.request.fetch(req.url(), {
     method: req.method(),
@@ -50,6 +58,7 @@ type App = {
   seed: (input?: typeof draft) => Promise<string>
   counts: () => unknown
 }
+
 export const test = base.extend<{ app: App }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires destructuring even without dependencies.
   baseURL: async ({}, use) => {

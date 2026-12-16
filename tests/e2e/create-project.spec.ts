@@ -1,5 +1,6 @@
 import { test, expect, btn, fill, draft } from './fixtures'
 import type { Route } from '@playwright/test'
+
 const readFailure = (r: Route) =>
   r.fulfill({ status: 503, json: { code: 'READ_FAILED', message: '读取失败' } })
 

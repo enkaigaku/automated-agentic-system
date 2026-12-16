@@ -11,6 +11,7 @@ export function Back({ archived = false }: { archived?: boolean }) {
     </Link>
   )
 }
+
 export function ReadError({ error }: { error: unknown }) {
   const router = useRouter()
   const saved = useLocation({
@@ -35,6 +36,7 @@ export function ReadError({ error }: { error: unknown }) {
     </main>
   )
 }
+
 export function Loading() {
   return (
     <main className="notice" role="status">
@@ -42,6 +44,7 @@ export function Loading() {
     </main>
   )
 }
+
 export function Confirm({
   title,
   children,
@@ -76,6 +79,7 @@ export function Confirm({
     </dialog>
   )
 }
+
 export function time(value: string) {
   return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric',

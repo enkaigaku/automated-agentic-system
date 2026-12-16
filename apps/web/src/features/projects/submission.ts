@@ -1,4 +1,5 @@
 import { commandSchema, type Command } from '@research/projects'
+
 function storageKey(id?: string) {
   return 'research:pending:' + (id ?? 'new')
 }
@@ -13,6 +14,7 @@ export function recover(id?: string) {
     return null
   }
 }
+
 export function persist(command: Command) {
   try {
     const key = storageKey(command.action === 'create' ? undefined : command.target)
@@ -22,6 +24,7 @@ export function persist(command: Command) {
     return false
   }
 }
+
 export function clear(command: Command) {
   const id = command.action === 'create' ? undefined : command.target
   try {

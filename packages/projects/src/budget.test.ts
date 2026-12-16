@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
 import { parseBudget } from './budget'
+
 test.each([
   ['', null],
   ['　', null],

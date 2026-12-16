@@ -2,6 +2,7 @@ import { HeadContent, Scripts, createRootRoute, Link } from '@tanstack/react-rou
 import { Database } from 'lucide-react'
 import type { ReactNode } from 'react'
 import '../app.css'
+
 export const Route = createRootRoute({
   head: () => ({
     links: [{ rel: 'icon', href: 'data:,' }],
@@ -18,6 +19,7 @@ export const Route = createRootRoute({
     </main>
   ),
 })
+
 function Shell({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-CN">

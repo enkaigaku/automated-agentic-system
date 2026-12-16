@@ -63,3 +63,20 @@ test('React Hooks 和 TanStack 路由规则对页面生效', async () => {
   )
   assert.ok(route.includes('@tanstack/router/create-route-property-order'))
 })
+
+test('export 前后必须空行，可自动修复', async () => {
+  const source = 'const a = 1\nexport { a }\nexport const b = 1\n'
+  assert.deepEqual(await rules(domain, source), [
+    '@stylistic/padding-line-between-statements',
+    '@stylistic/padding-line-between-statements',
+  ])
+  const [fixed] = await new ESLint({ fix: true }).lintText(source, { filePath: domain })
+  assert.equal(fixed.output, 'const a = 1\n\nexport { a }\n\nexport const b = 1\n')
+})
+
+test('最后一个 import 后必须空行，可自动修复', async () => {
+  const source = "import { join } from 'node:path'\njoin()\n"
+  assert.deepEqual(await rules(domain, source), ['import-x/newline-after-import'])
+  const [fixed] = await new ESLint({ fix: true }).lintText(source, { filePath: domain })
+  assert.equal(fixed.output, "import { join } from 'node:path'\n\njoin()\n")
+})

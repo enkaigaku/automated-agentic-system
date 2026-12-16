@@ -13,6 +13,7 @@ function summary(row: typeof projects.$inferSelect): Summary {
     archivedAt: row.archivedAt === null ? null : new Date(row.archivedAt).toISOString(),
   }
 }
+
 export function listProjects(db: Database, archived: boolean) {
   return db
     .select()
@@ -22,6 +23,7 @@ export function listProjects(db: Database, archived: boolean) {
     .all()
     .map(summary)
 }
+
 export function getProject(db: Database, id: string): Project {
   return db.transaction((tx) => {
     const row = tx.select().from(projects).where(eq(projects.id, id)).get()
