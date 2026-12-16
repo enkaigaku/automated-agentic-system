@@ -6,3 +6,6 @@ pnpm-lock.yaml
 # Keep the source layout of prose and OpenAPI examples
 **/*.md
 specs/**/*.yaml
+
+# github
+.github
