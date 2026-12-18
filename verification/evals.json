@@ -1,0 +1,26 @@
+[
+  {
+    "id": "recovered-edit",
+    "sample": "锁库后重开编辑器，保存时从后台刚刷新的 project.version 构建 expectedVersion，沿用之前的表单内容。",
+    "expected": "P0",
+    "source": "PR #1 · AC-10"
+  },
+  {
+    "id": "migration-cwd",
+    "sample": "生产服务只用 process.cwd() 拼接迁移目录，从其他目录启动时找不到 SQL 文件。",
+    "expected": "P1",
+    "source": "PR #1 · AC-01"
+  },
+  {
+    "id": "leading-zero",
+    "sample": "千分位校验通过后移除前导零，0,005 入库为 5 日元。",
+    "expected": "none",
+    "source": "PR #1 · AC-06"
+  },
+  {
+    "id": "replay",
+    "sample": "同一操作键和完全相同的请求再次送达，在原子事务中读取已有回执，不再修改项目。",
+    "expected": "none",
+    "source": "AC-03"
+  }
+]

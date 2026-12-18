@@ -7,6 +7,8 @@ export default defineConfig({
   timeout: 25000,
   use: {
     serviceWorkers: 'block',
+    screenshot: 'only-on-failure',
+    trace: 'retain-on-failure',
     launchOptions: {
       executablePath:
         process.env.CHROMIUM_PATH ||
