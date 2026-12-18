@@ -11,7 +11,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const workflow = parse(read('.github/workflows/claude-review.yml'))
 const sha = 'a'.repeat(40)
 
-test('AC-02 budget reference matches SPEC-001 at 5e08839', () => {
+test('V-AC-02 budget reference matches SPEC-001 at 5e08839', () => {
   const reference = read('tests/differential/spec001-budget.ts').replaceAll('\r\n', '\n')
   assert.equal(
     createHash('sha256').update(reference).digest('hex'),
@@ -19,7 +19,7 @@ test('AC-02 budget reference matches SPEC-001 at 5e08839', () => {
   )
 })
 
-test('AC-03 select trusted checks once for both sides of renames and deleted files', () => {
+test('V-AC-03 select trusted checks once for both sides of renames and deleted files', () => {
   assert.deepEqual(selectRules(['README.md']), [])
   assert.deepEqual(
     selectRules([
@@ -44,7 +44,7 @@ test('AC-03 select trusted checks once for both sides of renames and deleted fil
   assert.doesNotMatch(JSON.stringify(publish), /CLAUDE_CODE_OAUTH_TOKEN/)
 })
 
-test('AC-03 limit the migration to its original PR and reject missing context', () => {
+test('V-AC-03 limit the migration to its original PR and reject missing context', () => {
   const ci = parse(read('.github/workflows/ci.yml'))
   const migration = ci.jobs['bootstrap-review']
   if (migration) {
@@ -64,7 +64,7 @@ test('AC-03 limit the migration to its original PR and reject missing context', 
   assert.match(prepare.run, /node verification\/context\.mjs\s+test -s review-context\.json/)
 })
 
-test('AC-04 ignore forks, stale heads, bots, closed and draft PRs', () => {
+test('V-AC-04 ignore forks, stale heads, bots, closed and draft PRs', () => {
   const repo = { full_name: 'org/app' }
   const pr = {
     state: 'open',
@@ -86,7 +86,7 @@ test('AC-04 ignore forks, stale heads, bots, closed and draft PRs', () => {
     assert.equal(check(change), false)
 })
 
-test('AC-04 use latest bot review per previous head and bound history', () => {
+test('V-AC-04 use latest bot review per previous head and bound history', () => {
   const report = (id, body = 'old', login = 'github-actions[bot]') => ({
     user: { login },
     body: '## Claude 审查 · ' + id.repeat(40) + '\n' + body,
@@ -110,7 +110,7 @@ test('AC-04 use latest bot review per previous head and bound history', () => {
   )
 })
 
-test('AC-04 exercise exact publishing script offline with mock GitHub responses', (t) => {
+test('V-AC-04 exercise exact publishing script offline with mock GitHub responses', (t) => {
   if (['bash', 'jq'].some((tool) => spawnSync(tool, ['--version']).status !== 0)) {
     if (process.env.GITHUB_ACTIONS) assert.fail('Missing runner tools')
     return t.skip('Requires bash and jq')
@@ -156,7 +156,7 @@ test('AC-04 exercise exact publishing script offline with mock GitHub responses'
   }
 })
 
-test('AC-05 export only neutral IDs and scenarios to an isolated reviewer', () => {
+test('V-AC-05 export only neutral IDs and scenarios to an isolated reviewer', () => {
   const result = spawnSync(process.execPath, ['verification/evaluate.mjs'], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
   const samples = JSON.parse(result.stdout)
@@ -169,7 +169,7 @@ test('AC-05 export only neutral IDs and scenarios to an isolated reviewer', () =
   }
 })
 
-test('AC-05 detect missed bugs, false alarms and severity mismatches', () => {
+test('V-AC-05 detect missed bugs, false alarms and severity mismatches', () => {
   const labels = {
     'case-4': 'none',
     'case-1': 'P1',

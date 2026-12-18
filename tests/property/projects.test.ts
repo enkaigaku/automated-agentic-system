@@ -8,7 +8,7 @@ import { tempDatabase, input } from '../database'
 const amount = fc.integer({ min: 1, max: 999_999_999 })
 const options = { seed: 601, numRuns: 1000 }
 
-test('AC-06 integer JPY round trips across width, padding and grouping', () => {
+test('SPEC-001 AC-06 integer JPY round trips across width, padding and grouping', () => {
   fc.assert(
     fc.property(amount, fc.boolean(), fc.boolean(), fc.nat(12), (n, grouped, wide, zeros) => {
       let text = '0'.repeat(zeros) + n
@@ -22,7 +22,7 @@ test('AC-06 integer JPY round trips across width, padding and grouping', () => {
   )
 })
 
-test('AC-04/05 normalization is stable and archived projects are never ready', () => {
+test('SPEC-001 AC-04/05 normalization is stable and archived projects are never ready', () => {
   fc.assert(
     fc.property(fc.string(), fc.string(), fc.option(amount), (objective, scope, budget) => {
       const fields = normalize({
@@ -48,7 +48,7 @@ test('AC-04/05 normalization is stable and archived projects are never ready', (
   )
 })
 
-test('AC-03/10/11 shuffled replays preserve receipts and the archived snapshot', () => {
+test('SPEC-001 AC-03/10/11 shuffled replays preserve receipts and the archived snapshot', () => {
   const { db } = tempDatabase()
   fc.assert(
     fc.property(

@@ -3,7 +3,9 @@ import fc from 'fast-check'
 import { parseBudget } from '../../packages/projects/src/budget'
 import { parseBudget as original } from './spec001-budget'
 
-test('AC-06 identical budget parsing and error categories since SPEC-001', () => {
+// spec001-budget.ts is a byte-for-byte copy of 5e08839:packages/projects/src/budget.ts.
+// Contract examples live in budget.test.ts alongside the production parser.
+test('SPEC-001 AC-06 budget parsing and error categories match 5e08839', () => {
   const digits = fc
     .array(fc.constantFrom(...'000123456789９８０,　+-e.¥'), { maxLength: 25 })
     .map((a) => a.join(''))
