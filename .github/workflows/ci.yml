@@ -29,12 +29,35 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm verify
+      - id: verify
+        run: pnpm verify
+      - name: Record verification evidence
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RESULT: ${{ steps.verify.outcome }}
+        run: |
+          printf 'Head `%s` · tested `%s` · pnpm verify **%s**\n' "$HEAD_SHA" "$GITHUB_SHA" "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain browser failures
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: browser-failure-${{ github.run_attempt }}
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            test-results/**/trace.zip
+            test-results/**/*.png
 
-  claude:
+  # One-time transition. workflow_run is activated only after this PR reaches main.
+  bootstrap-review:
     needs: verify
     if: >-
       github.event_name == 'pull_request' &&
+      github.event.pull_request.number == 2 &&
+      github.event.pull_request.base.sha == '237a84640e163b085fc73fc56956f127f3d586e2' &&
+      github.head_ref == 'chore/phase-0-6-verification' &&
+      vars.REVIEW_MODE != 'off' &&
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.type == 'User' &&
@@ -42,6 +65,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: ./.github/workflows/claude-review.yml
+    uses: enkaigaku/automated-agentic-system/.github/workflows/claude-review.yml@237a84640e163b085fc73fc56956f127f3d586e2
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
