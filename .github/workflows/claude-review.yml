@@ -14,11 +14,13 @@ env:
 
 jobs:
   review:
+    # Remove the PR #2 exclusion with the transition job in ci.yml.
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.path == '.github/workflows/ci.yml' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.pull_requests[0].number != 2 &&
       github.event.workflow_run.pull_requests[0].base.ref == 'main' &&
       github.event.workflow_run.actor.type == 'User' &&
       vars.REVIEW_MODE != 'off'
@@ -59,6 +61,11 @@ jobs:
           git fetch --no-tags origin "refs/pull/$PR/head"
           test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
           node verification/context.mjs
+          test -s review-context.json
+          jq -e --arg head "$HEAD_SHA" --arg base "$GITHUB_SHA" '
+            .head == $head and .base == $base and
+            (.paths | type == "array") and (.checks | type == "array") and (.previous | type == "array")
+          ' review-context.json > /dev/null
           git diff --no-ext-diff --no-textconv --no-renames "$GITHUB_SHA...$HEAD_SHA" -- . ':!pnpm-lock.yaml' ':!apps/web/src/routeTree.gen.ts' > review.patch
       - name: Review the patch with Claude Sonnet
         if: steps.check.outputs.eligible == 'true'

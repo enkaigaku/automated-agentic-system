@@ -13,7 +13,7 @@ Codex 使用 [verify](../../.agents/skills/verify/SKILL.md)，Claude Code 使用
 ## 自动检查与审查边界
 
 - [CI](../../.github/workflows/ci.yml) 在 PR 和 main 推送上执行锁定安装与完整验收，摘要列出分支 SHA、实际测试的 SHA 和结果。失败时仅上传生成的截图和 trace，保留 3 天。PR 代码可操纵测试和产物，禁止在特权作业下载或执行。
-- [Claude review](../../.github/workflows/claude-review.yml) 在默认分支接收 CI 完成事件。只对校验通过、同仓库、目标为 main、用户发起且非草稿的当前 PR 调用 Sonnet。缺失关联 PR、外部 fork、过期提交均不发起此审查。检查 Actions 中的独立运行和 PR 上的报告。首次引入该触发器的 PR 由迁移作业调用固定在 237a846 的原流程，仍按旧流程检出分支，无法验证新触发器。合并后该条件失效，后续可删除迁移作业。
+- [Claude review](../../.github/workflows/claude-review.yml) 在默认分支接收 CI 完成事件。只对校验通过、同仓库、目标为 main、用户发起且非草稿的当前 PR 调用 Sonnet。缺失关联 PR、外部 fork、过期提交均不发起此审查。检查 Actions 中的独立运行和 PR 上的报告。仅 PR #2 在原基准和分支上由迁移作业调用固定在 237a846 的原流程，仍按旧流程检出分支，无法验证新触发器。新流程明确排除该 PR。合并后删除迁移作业及对应排除条件。
 - 常规审查只检出事件时 main 的 SHA，不安装分支依赖。Git 读取 PR 对象，取合并基点以来的补丁和全量路径。补丁省略锁文件与生成的路由树。重命名按删除和新增处理。基准 [REVIEW.md](../../REVIEW.md)、CLAUDE.md、宪法和[路径规则](../../verification/reliability.json)约束本轮。历史最多选最近三个不同旧提交的 Actions 报告，所有评论和补丁均视为不可信输入。
 - Claude 仅有读取工具和只读 GitHub 权限，使用 Secret `CLAUDE_CODE_OAUTH_TOKEN`，无 API Key 兜底。每轮消耗订阅额度，与应用内预算分开。独立发布作业不检出代码、不接收 Claude 凭证，复核 PR 状态与 SHA 后发布结果和提交状态。状态永远绑定所审 SHA。发布前检查与写评论之间如发生新推送，按报告标题识别过期结果。
 - 该隔离适用于本工作流。拥有同仓库工作流写权限者仍可创建其他工作流访问仓库级 Secret。限制写权限，保护 main 与工作流变更。需要更强隔离时将凭证迁移到仅允许 main 的受保护 Environment 并调整审查作业。未配置前不依赖此保护。
@@ -22,10 +22,10 @@ Codex 使用 [verify](../../.agents/skills/verify/SKILL.md)，Claude Code 使用
 
 仓库变量 `REVIEW_MODE` 默认 `observe`，发布严重级别并保留人工判断。`enforce` 对 P0、P1 将 `ResearchOS / Claude` 状态置为失败。只有负责人将此状态设为必需检查才会阻止合并。缺少报告不能视为通过。外部 PR 不生成该状态，不能直接对所有来源强制要求。`off` 停止新调用，停用前核对必需检查。正式启用前先在同仓库 PR 核实事件、权限、费用和误报，按需回退到观察模式。
 
-新增规则注明来源、触发路径、故障和正常对照。执行 `node verification/evaluate.mjs` 得到隐藏答案的样例，单独交给待评审查者。把每例的最高等级按 ID 写入仓库外 JSON，示例如下。
+新增规则注明来源、触发路径、故障和正常对照。评分端在仓库内执行 `node verification/evaluate.mjs`，仅将标准输出中的编号和场景提供给独立审查者。审查者应使用全新上下文且无仓库、网络或其他工具访问权。只给出严重等级定义和这些场景，不提供本指南、评分脚本、规则、历史讨论或答案。仓库内审查可直接看到参考答案，不能作为盲测。把每例的最高等级按 ID 写入仓库外 JSON，示例如下。
 
 ```json
-{"recovered-edit":"P1","migration-cwd":"none","leading-zero":"P2","replay":"none"}
+{"case-1":"P1","case-2":"P2","case-3":"none","case-4":"none"}
 ```
 
 执行 `node verification/evaluate.mjs <文件路径>`，记录召回率、精确率、误报率和等级准确率。没有报出问题时精确率为 null。这四例用于离线回归。示例是人为构造的预测，无法代表真实模型表现。调整规则前后使用同一盲测集和模型比较，再结合真实 PR 逐项判断。默认不发起额外付费评测。

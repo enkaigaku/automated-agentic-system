@@ -44,6 +44,26 @@ test('AC-03 select trusted checks once for both sides of renames and deleted fil
   assert.doesNotMatch(JSON.stringify(publish), /CLAUDE_CODE_OAUTH_TOKEN/)
 })
 
+test('AC-03 limit the migration to its original PR and reject missing context', () => {
+  const ci = parse(read('.github/workflows/ci.yml'))
+  const migration = ci.jobs['bootstrap-review']
+  if (migration) {
+    assert.ok(migration.if.includes('github.event.pull_request.number == 2 &&'))
+    assert.ok(
+      migration.if.includes(
+        "github.event.pull_request.base.sha == '237a84640e163b085fc73fc56956f127f3d586e2' &&",
+      ),
+    )
+    assert.ok(
+      workflow.jobs.review.if.includes('github.event.workflow_run.pull_requests[0].number != 2 &&'),
+    )
+  }
+  const prepare = workflow.jobs.review.steps.find((step) =>
+    step.run?.includes('node verification/context.mjs'),
+  )
+  assert.match(prepare.run, /node verification\/context\.mjs\s+test -s review-context\.json/)
+})
+
 test('AC-04 ignore forks, stale heads, bots, closed and draft PRs', () => {
   const repo = { full_name: 'org/app' }
   const pr = {
@@ -136,12 +156,25 @@ test('AC-04 exercise exact publishing script offline with mock GitHub responses'
   }
 })
 
+test('AC-05 export only neutral IDs and scenarios to an isolated reviewer', () => {
+  const result = spawnSync(process.execPath, ['verification/evaluate.mjs'], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  const samples = JSON.parse(result.stdout)
+  assert.equal(samples.length, 4)
+  for (const item of samples) {
+    assert.deepEqual(Object.keys(item).sort(), ['id', 'sample'])
+    assert.match(item.id, /^case-\d+$/)
+    assert.doesNotMatch(item.sample, /P[012]|none|PR #|误报/)
+    assert.ok(!read('verification/reliability.json').includes(item.id))
+  }
+})
+
 test('AC-05 detect missed bugs, false alarms and severity mismatches', () => {
   const labels = {
-    'migration-cwd': 'none',
-    'recovered-edit': 'P1',
-    'leading-zero': 'P2',
-    replay: 'none',
+    'case-4': 'none',
+    'case-1': 'P1',
+    'case-2': 'P2',
+    'case-3': 'none',
   }
   assert.deepEqual(evaluate(labels), {
     recall: 0.5,
@@ -150,9 +183,6 @@ test('AC-05 detect missed bugs, false alarms and severity mismatches', () => {
     severityAccuracy: 0.25,
   })
   assert.throws(() => evaluate({}))
-  assert.throws(() => evaluate({ ...labels, replay: 'high' }))
-  assert.equal(
-    evaluate({ ...labels, 'recovered-edit': 'none', 'leading-zero': 'none' }).precision,
-    null,
-  )
+  assert.throws(() => evaluate({ ...labels, 'case-3': 'high' }))
+  assert.equal(evaluate({ ...labels, 'case-1': 'none', 'case-2': 'none' }).precision, null)
 })

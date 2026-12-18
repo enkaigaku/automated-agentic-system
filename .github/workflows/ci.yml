@@ -54,6 +54,7 @@ jobs:
     needs: verify
     if: >-
       github.event_name == 'pull_request' &&
+      github.event.pull_request.number == 2 &&
       github.event.pull_request.base.sha == '237a84640e163b085fc73fc56956f127f3d586e2' &&
       github.head_ref == 'chore/phase-0-6-verification' &&
       vars.REVIEW_MODE != 'off' &&
