@@ -27,6 +27,8 @@ pnpm dev
 | --- | --- |
 | `pnpm format:check` / `pnpm format` | 检查格式或用 Prettier 写回文件 |
 | `pnpm lint` / `pnpm lint:fix` | 运行 ESLint 或应用可自动修复的规则。任何警告都会使检查失败 |
+| `pnpm verify:quick` | 格式、ESLint、类型、单元、集成、属性、差分及规则测试 |
+| `pnpm verify:smoke` | 生产构建后运行 AC-01 和 AC-10 浏览器冒烟 |
 | `pnpm verify` | 依次检查格式、ESLint、类型、测试、生产构建和浏览器场景。首个失败会中止后续步骤 |
 
 [ESLint 配置](eslint.config.mjs)检查 TypeScript 类型、Promise、React Hooks、TanStack Router 和模块依赖。[Prettier 排除清单](.prettierignore)保留文档、契约样例和生成文件的原始布局。

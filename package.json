@@ -14,9 +14,11 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "pnpm lint --fix",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e",
+    "verify": "pnpm verify:quick && pnpm build && pnpm test:e2e",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && node --test tests/lint.test.mjs",
+    "test": "vitest run && node --test tests/lint.test.mjs verification/*.test.mjs",
+    "verify:quick": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "verify:smoke": "pnpm build && playwright test -g \"AC-01 |AC-10 \"",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
@@ -30,6 +32,7 @@
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-import-x": "4.20.1",
     "eslint-plugin-react-hooks": "7.1.1",
+    "fast-check": "4.3.0",
     "globals": "17.15.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",

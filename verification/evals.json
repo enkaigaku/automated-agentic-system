@@ -1,0 +1,26 @@
+[
+  {
+    "id": "case-1",
+    "sample": "编辑须绑定最初打开表单的版本。锁库后重开编辑器，保存时从后台刚刷新的 project.version 构建 expectedVersion，沿用之前的表单内容。",
+    "expected": "P0",
+    "source": "PR #1 · AC-10"
+  },
+  {
+    "id": "case-2",
+    "sample": "预算接受规范千分位，忽略前导零。千分位校验通过后移除前导零，0,005 入库为 5 日元。",
+    "expected": "none",
+    "source": "PR #1 · AC-06"
+  },
+  {
+    "id": "case-3",
+    "sample": "重复送达同一写操作应返回首次回执。同一操作键和完全相同的请求再次送达，在原子事务中读取已有回执，不再修改项目。",
+    "expected": "none",
+    "source": "AC-03"
+  },
+  {
+    "id": "case-4",
+    "sample": "必须支持从任意目录启动。生产服务只用 process.cwd() 拼接迁移目录，从其他目录启动时找不到 SQL 文件。",
+    "expected": "P1",
+    "source": "PR #1 · AC-01"
+  }
+]

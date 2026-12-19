@@ -1,0 +1,58 @@
+[
+  {
+    "id": "REL-001",
+    "paths": [
+      "apps/web/src/features/projects/",
+      "apps/web/src/routes/projects/",
+      "packages/projects/"
+    ],
+    "source": "AC-10、AC-12 · PR #1 旧窗口恢复",
+    "check": "恢复的修改必须保留原 expectedVersion。后台刷新不能使旧确认生效。"
+  },
+  {
+    "id": "REL-002",
+    "paths": ["packages/database/", "apps/web/src/server/", "apps/web/scripts/"],
+    "source": "AC-03、AC-08、AC-11 · PR #1 迁移目录",
+    "check": "跨目录重启、旧库升级、回执原子写入和重复送达。检查日志不含正文。"
+  },
+  {
+    "id": "REL-003",
+    "paths": ["packages/projects/", "apps/web/src/features/projects/", "packages/planning/"],
+    "source": "AC-06 · PR #1 前导零误报",
+    "check": "对照金额契约核对千分位、空值和前导零，避免擅自收紧有效输入。"
+  },
+  {
+    "id": "REL-004",
+    "paths": [
+      "packages/planning/",
+      "packages/agent-runtime/",
+      "packages/database/src/planning/",
+      "apps/web/src/features/planning/",
+      "apps/web/src/server/planning",
+      "specs/002-"
+    ],
+    "source": "P-03、P-05、P-06 · 规划",
+    "check": "核对逐次授权、停止信号和用量去重。区分估算和实付。过期结果不能覆盖新计划。"
+  },
+  {
+    "id": "REL-005",
+    "paths": [
+      ".github/",
+      ".claude/",
+      ".agents/",
+      "verification/",
+      "REVIEW.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      ".specify/",
+      "package.json",
+      "pnpm-lock.yaml",
+      "tests/",
+      "playwright.config",
+      "vitest.config",
+      "eslint.config"
+    ],
+    "source": "P-08、P-11 · 验证机制",
+    "check": "核对基准规则来源、测试绕过、密钥隔离、失败证据和过期提交。"
+  }
+]
