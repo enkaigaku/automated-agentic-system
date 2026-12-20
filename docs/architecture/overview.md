@@ -1,0 +1,28 @@
+# ResearchOS 架构概览
+
+当前采用 TypeScript 模块化单体。用户在本机浏览器操作，TanStack Start 在同一应用中承载 React 页面与同源 Server Routes。Vite 负责开发与构建，Nitro 提供生产 Node.js 入口。图中虚线表示需要额外验证和授权的能力。
+
+```mermaid
+flowchart TD
+  subgraph Browser[浏览器]
+    UI[React 与 TanStack Router] --> Client[表单与待核对请求]
+  end
+  subgraph Node[本机 Node.js]
+    HTTP[apps/web<br/>同源路由与服务端入口] --> DB[packages/database<br/>事务与回执]
+    HTTP --> Worker[按项目调度的规划任务]
+    Worker --> DB
+    DB --> Projects[packages/projects<br/>项目校验]
+    DB --> Plan[packages/planning<br/>规划契约与费用规则]
+    Worker --> Runtime[packages/agent-runtime<br/>本地适配器]
+    Runtime --> Plan
+  end
+  Client -->|HTTP| HTTP
+  DB -->|Drizzle 与 better-sqlite3| Store[(本地 SQLite)]
+  Runtime -.->|默认关闭| Provider[受控模型出口]
+```
+
+箭头概括调用关系。具体导入限制见 [ESLint](../../eslint.config.mjs)。浏览器可使用共享校验，写入仍由服务端核对。浏览器不能直接访问数据库、模型凭证或运行时。服务端从持久化记录判断能否派发，模型返回的内容需要经过结构与业务校验，不能决定扣费或授予执行权限。
+
+[项目管理](../../specs/001-project-management/plan.md)完全离线。[研究规划](../../specs/002-research-planning/plan.md)通过 Provider 接口隔离 SDK。测试注入合成事件，生产组装使用未开放真实生成的本地适配器。未来采用 Agent Substrate 或 Kubernetes 的评审条件见 [ADR-001](decisions/ADR-001-agent-runtime-abstraction.md)，当前无需集群。
+
+[按模块查看源码和测试](module-map.md) · [追踪一次操作](data-flow.md) · [回到入门路线](../onboarding/README.md)

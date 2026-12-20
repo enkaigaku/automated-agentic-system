@@ -36,3 +36,14 @@
 | 迁移与回退 | `pnpm exec vitest run tests/planning/migration.test.ts` | 旧库中断升级后能重试，重开仍保留项目回执和成果引用 |
 
 本表随 SPEC-002 扩展。默认验收运行 `pnpm verify`。浏览器回归覆盖 SPEC-001 和 SPEC-002。只有测试进程可注入合成 Provider。运行时替身不证明真实模型的行为或实际账单。
+
+# Phase 0.7 验证路径
+
+[任务与演练](../docs/development/phase-0.7.md)使用临时源码副本与合成数据。
+
+| 场景 | 操作 | 必须看到 |
+| --- | --- | --- |
+| O-AC-01 至 03 | 从 [README](../README.md) 进入入门路线，按角色选读并重启 | 项目标识不变，生产通道限制清晰 |
+| O-AC-04 至 07 | 从时序与模块地图追到 SPEC-001 AC-06，按交接模板回填 | 能定位源码、测试、未决风险和授权范围 |
+| O-AC-08、09 | `pnpm docs:check` 和 `node --test verification/docs.test.mjs verification/review.test.mjs` | 坏链、过期命令、漏列包可定位，正常样例通过，审查依据来自受信任提交 |
+| O-AC-10 | 在干净副本运行[首次贡献](../docs/onboarding/first-contribution.md)后执行 `pnpm verify` | 故意写错的期望失败，修正后新增一例通过，完整验收无回归 |

@@ -19,8 +19,33 @@ test('V-AC-02 budget reference matches SPEC-001 at 5e08839', () => {
   )
 })
 
+test('O-AC-08 CI and local verification include documentation checks', () => {
+  const { scripts } = JSON.parse(read('package.json'))
+  const ci = parse(read('.github/workflows/ci.yml'))
+  assert.ok(ci.jobs.verify.steps.some((step) => step.run === 'pnpm verify'))
+  assert.ok(scripts.verify.split(' && ').includes('pnpm verify:quick'))
+  assert.ok(scripts['verify:quick'].split(' && ').includes('pnpm docs:check'))
+  assert.equal(scripts['docs:check'], 'node verification/docs.mjs')
+})
+
+test('O-AC-09 checks public guidance and its implementation together', () => {
+  for (const file of [
+    'README.md',
+    'CONTRIBUTING.md',
+    'docs/onboarding/faq.md',
+    'apps/web/src/server/planning.server.ts',
+    'package.json',
+    'packages/new/package.json',
+  ]) {
+    assert.ok(
+      selectRules([file]).some((rule) => rule.id === 'REL-006'),
+      file,
+    )
+  }
+})
+
 test('V-AC-03 select trusted checks once for both sides of renames and deleted files', () => {
-  assert.deepEqual(selectRules(['README.md']), [])
+  assert.deepEqual(selectRules(['LICENSE']), [])
   assert.deepEqual(
     selectRules([
       'packages/projects/old.ts',
@@ -29,7 +54,7 @@ test('V-AC-03 select trusted checks once for both sides of renames and deleted f
       'REVIEW.md',
       'verification/reliability.json',
     ]).map((r) => r.id),
-    ['REL-001', 'REL-002', 'REL-003', 'REL-004', 'REL-005'],
+    ['REL-001', 'REL-002', 'REL-003', 'REL-004', 'REL-005', 'REL-006'],
   )
   assert.equal(read('.agents/skills/verify/SKILL.md'), read('.claude/skills/verify/SKILL.md'))
   assert.deepEqual(Object.keys(workflow.on), ['workflow_run'])

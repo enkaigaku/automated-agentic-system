@@ -54,5 +54,25 @@
     ],
     "source": "P-08、P-11 · 验证机制",
     "check": "核对基准规则来源、测试绕过、密钥隔离、失败证据和过期提交。"
+  },
+  {
+    "id": "REL-006",
+    "paths": [
+      "README.md",
+      "CONTRIBUTING.md",
+      "docs/",
+      "specs/",
+      "apps/",
+      "packages/",
+      "package.json",
+      "pnpm-workspace.yaml",
+      "verification/",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "REVIEW.md",
+      ".github/"
+    ],
+    "source": "O-AC-08、O-AC-09 · 新成员入门与文档一致性（观察）",
+    "check": "核对变更后的入口、命令、模块职责和默认能力与文档一致，特别是离线验收与真实付费生成。只列可复现的误导，纯内部重构无需改文档。"
   }
 ]

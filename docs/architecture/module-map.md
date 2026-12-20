@@ -1,0 +1,19 @@
+# 源码地图
+
+工作区以 [pnpm-workspace.yaml](../../pnpm-workspace.yaml) 为准。在表中先找负责决定行为的模块，再从测试看边界。新增模块时链接其目录或 package.json，并同步[架构图](overview.md)与受影响的[时序](data-flow.md)。
+
+| 工作区 | 从哪里读 | 谁验证它 |
+| --- | --- | --- |
+| [apps/web](../../apps/web/) | [页面路由](../../apps/web/src/routes/projects/)与[同源 API](../../apps/web/src/routes/api/)连接界面与服务端。[规划组装](../../apps/web/src/server/planning.server.ts)选择 Provider | [项目提交恢复](../../apps/web/src/features/projects/submission.test.ts)、[规划 HTTP](../../tests/planning/http.test.ts)、[浏览器验收](../../tests/e2e/) |
+| [packages/projects](../../packages/projects/) | [字段](../../packages/projects/src/fields.ts)、[预算](../../packages/projects/src/budget.ts)和[契约](../../packages/projects/src/contracts.ts)定义输入及资料齐备条件。设定预算不授予支出权限 | [字段测试](../../packages/projects/src/fields.test.ts)、[预算样例](../../packages/projects/src/budget.test.ts) |
+| [packages/planning](../../packages/planning/) | [状态](../../packages/planning/src/state.ts)、[费用](../../packages/planning/src/money.ts)、[运行时接口](../../packages/planning/src/runtime.ts)定义规则。领域代码不直接调用 SDK | [状态测试](../../packages/planning/src/state.test.ts)、[金额与契约](../../packages/planning/src/planning.test.ts) |
+| [packages/database](../../packages/database/) | [打开与迁移](../../packages/database/src/open.ts)、[项目写入](../../packages/database/src/write-project.ts)、[规划服务](../../packages/database/src/planning/service.ts)和[计费](../../packages/database/src/planning/charges.ts)维护 SQLite 事实与回执 | [原子写入](../../packages/database/src/write-project.test.ts)、[用量证据](../../tests/planning/evidence.test.ts)、[重启恢复](../../tests/planning/restart.test.ts) |
+| [packages/agent-runtime](../../packages/agent-runtime/) | [本地 Provider](../../packages/agent-runtime/src/index.ts)处理生成与停止，[Claude 适配](../../packages/agent-runtime/src/claude.ts)隔离 SDK 选项。不能自行授权或写账 | [合成通道](../../tests/planning/local.test.ts)、[运行时](../../tests/planning/runtime.test.ts) |
+
+## 按问题定位
+
+- 保存后页面为何仍提示核对？从[项目提交状态](../../apps/web/src/features/projects/submission.ts)到[请求处理](../../apps/web/src/server/project-http.server.ts)，比对[项目 OpenAPI](../../specs/001-project-management/contracts/projects.openapi.yaml)。
+- 重启后会再发起生成吗？看[规划页面](../../apps/web/src/features/planning/PlanningPage.tsx)、[调度器](../../apps/web/src/server/planning-worker.server.ts)和[持久化命令](../../packages/database/src/planning/commands.ts)，对照[规划 OpenAPI](../../specs/002-research-planning/contracts/planning.openapi.yaml)。
+- 谁决定结果能否保存？从[计划结构](../../specs/002-research-planning/contracts/plan-content.schema.json)和[规划契约](../../packages/planning/src/contracts.ts)追到[生命周期测试](../../tests/planning/lifecycle.test.ts)。
+
+工程检查在 [verification](../../verification/) 和 [CI](../../.github/workflows/ci.yml)。生成的路由树由工具维护，修改路由时编辑源文件。

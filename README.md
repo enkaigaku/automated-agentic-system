@@ -4,6 +4,17 @@ ResearchOS 在本机管理研究项目与研究计划。填写项目名称和研
 
 **当前为 SPEC-002 离线验收版本。** 生产构建默认关闭模型生成。新项目可以查看规划条件和预算，暂时无法获取真实报价或生成第一版计划。已有计划可以编辑、确认和回看。接入真实模型仍需验证受控出口、费用证据与恢复能力，并获得单独授权。
 
+## 从这里开始
+
+**[新成员入门](docs/onboarding/README.md)** 按角色选择阅读路线。第一次运行可直接跟着[本地练习](docs/onboarding/getting-started.md)在独立目录创建项目，重启后检查规划条件。
+
+| 我想了解 | 从哪里看 |
+| --- | --- |
+| 产品解决什么问题，接下来做什么 | [愿景](specs/product/vision.md) · [边界](specs/product/scope.md) · [路线图与交付进度](specs/product/roadmap.md) |
+| 一个操作经过哪些模块 | [架构](docs/architecture/overview.md) · [源码地图](docs/architecture/module-map.md) · [请求时序](docs/architecture/data-flow.md) |
+| 如何修改和验证 | [贡献指南](CONTRIBUTING.md) · [SDD](docs/development/sdd-workflow.md) · [测试](docs/development/testing.md) · [AI 协作](docs/development/ai-collaboration.md) |
+| 如何处理故障或交接数据 | [常见问题](docs/onboarding/faq.md) · [升级与回退](#升级与回退) |
+
 ## 本地启动
 
 使用 Node.js 24 和 pnpm 11。首次安装需要获取依赖，包括与本机匹配的 better-sqlite3 原生模块。
@@ -41,10 +52,11 @@ pnpm dev
 | --- | --- |
 | `pnpm format:check` / `pnpm format` | 检查格式或用 Prettier 写回文件 |
 | `pnpm lint` / `pnpm lint:fix` | 运行 ESLint 或应用可自动修复的规则。任何警告都会使检查失败 |
-| `pnpm verify:quick` | 格式、ESLint、类型、单元、集成、属性、差分及规则测试 |
+| `pnpm docs:check` | 检查本地文档链接、标题锚点、根脚本及模块地图 |
+| `pnpm verify:quick` | 文档、格式、ESLint、类型、单元、集成、属性、差分及规则测试 |
 | `pnpm verify:smoke` | 生产构建后运行 AC-01 和 AC-10 浏览器冒烟 |
 | `pnpm sdk:probe` | 在支持 Bubblewrap 的 Linux x64 环境内验证锁定 SDK 与模拟上游。隔离不可用时停止 |
-| `pnpm verify` | 依次检查格式、ESLint、类型、测试、生产构建和浏览器场景。首个失败会中止后续步骤 |
+| `pnpm verify` | 依次检查文档、格式、ESLint、类型、测试、生产构建和浏览器场景。首个失败会中止后续步骤 |
 
 [ESLint 配置](eslint.config.mjs)检查 TypeScript 类型、Promise、React Hooks、TanStack Router 和模块依赖。[Prettier 排除清单](.prettierignore)保留文档、契约样例和生成文件的原始布局。
 
