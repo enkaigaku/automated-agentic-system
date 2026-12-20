@@ -15,7 +15,7 @@
 | 版本 / Spec | 前置规格 | 可验收的用户成果 | 核心验证 |
 | --- | --- | --- | --- |
 | v0.1 / [001 项目管理](../001-project-management/spec.md) | Phase 0 | 创建、保存、重开和归档研究项目 | MVP-01，校验输入、预算与持久化 |
-| v0.2 / 002 研究规划 | 001 | 授权规划费用，生成、编辑、确认研究计划 | MVP-02，Claude Agent SDK 结构化输出、版本授权与规划费用 |
+| v0.2 / [002 研究规划](../002-research-planning/spec.md) | 001 | 授权规划费用，生成、编辑、确认研究计划 | MVP-02，Claude Agent SDK 结构化输出、版本授权与规划费用 |
 | v0.3 / 003 研究执行 | 002 | 通过本地运行时按计划搜索、阅读和保存资料，查看进度并取消 | MVP-03，Agent Loop、工具权限、检查点、AC-03、AC-06 |
 | v0.4 / 004 证据管理 | 003 | 从证据回到原文，识别重复采集和转载 | MVP-04，Hooks 事件关联、AC-04、AC-05 |
 | v0.5 / 005 事实核查 | 004 | 逐条查看主张的支持材料、冲突与缺口 | MVP-05，核查子 Agent 识别不可比数据 |
@@ -35,6 +35,14 @@
 
 ## SPEC-001 进度
 
-2026-12-15，[项目管理](../001-project-management/spec.md)完成 Implement 和 Verify。[任务清单](../001-project-management/tasks.md)中的 T001 至 T026 已完成，12 项[离线验收](../001-project-management/quickstart.md#结果记录)通过。下一项为 SPEC-002 研究规划，先明确规划授权、预算和计划版本的验收条件。
+2026-12-15，[项目管理](../001-project-management/spec.md)完成 Implement 和 Verify。[任务清单](../001-project-management/tasks.md)中的 T001 至 T026 已完成，12 项[离线验收](../001-project-management/quickstart.md#结果记录)通过。
 
 严格 TypeScript 和 pnpm 工作区组织模块化单体。TanStack Start 统一承载 React 页面与 Server Routes，TanStack Router 负责导航，Vite 和 Nitro 构建本地 Node.js 应用。Drizzle ORM 通过 better-sqlite3 访问 SQLite。项目管理独立于 Agent Runtime。
+
+## SPEC-002 进度
+
+2026-12-16，[研究规划](../002-research-planning/spec.md)完成 Specify 与 Clarify。每次生成前确认日元报价。订阅用量按锁定费率折算，实际账单单列。手动保存未确认草稿沿用同一版本，修改已确认内容或重新生成成功时保留旧版。研究主题、目标或范围变更后，旧计划只读，须重新报价并授权生成。
+
+2026-12-18，完成[技术设计](../002-research-planning/plan.md)、[任务拆分](../002-research-planning/tasks.md)和[一致性审查](../002-research-planning/analysis.md)。尚未进入 Implement。同日按方案 B 修订单次规划预算，达到软上限即请求中止，保留在途超额记录。真实模型的认证、停止信号与结算能力仍须独立验证。
+
+2026-12-20，同步 Phase 0.6 后进入 Implement。已在受控替身和临时数据库中验证报价、撤销、计划修订与确认、迟到结果和重复计量。已完成多调用费用归属与更正、离线恢复调度和六组隔离 SDK 探针。已接入九个同源接口和规划页面，支持逐次授权、费用核对、编辑确认和版本对照。已完成 AC-01 至 AC-24 的离线回归和 E1 至 E5 的合成样例评测，见[任务进度](../002-research-planning/tasks.md)和[验证记录](../002-research-planning/quickstart.md)。真实通道的出口控制、权威计费凭据与真实模型质量仍需独立验证。真实付费生成未启用，v0.2 尚未完整上线。

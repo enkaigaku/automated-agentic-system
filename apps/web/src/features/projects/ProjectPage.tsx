@@ -1,4 +1,4 @@
-import { useLocation, useBlocker, useNavigate, useRouter } from '@tanstack/react-router'
+import { Link, useLocation, useBlocker, useNavigate, useRouter } from '@tanstack/react-router'
 import { Archive, CheckCircle2, Pencil, RotateCw, FolderOpen } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -263,6 +263,17 @@ export function ProjectPage({ project }: { project?: Project }) {
           </div>
         )}
       </div>
+      {latest && !editing && !locked && !conflict && (
+        <div className="planning-entry">
+          <Link
+            className="secondary"
+            to="/projects/$projectId/planning"
+            params={{ projectId: latest.id }}
+          >
+            研究规划
+          </Link>
+        </div>
+      )}
       {busy ? (
         <p role="status">正在提交…{storageFailed ? '暂存不可用，请勿刷新页面。' : ''}</p>
       ) : pending ? (

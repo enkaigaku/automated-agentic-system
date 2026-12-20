@@ -3,6 +3,7 @@ import { eq, and, isNull } from 'drizzle-orm'
 import { normalize, ProjectError, type Command } from '@research/projects'
 import type { Database } from './open'
 import { projects, receipts } from './schema'
+import { invalidate } from './planning/storage'
 
 function conflict() {
   return new ProjectError('VERSION_CONFLICT', '项目已在其他窗口更新，请核对最新内容。')
@@ -63,6 +64,15 @@ export function writeProject(db: Database, command: Command) {
           )
           .run()
         if (result.changes !== 1) throw conflict()
+        invalidate(
+          tx,
+          projectId,
+          new Date(updatedAt).toISOString(),
+          !!fields &&
+            (fields.topic !== row.topic ||
+              fields.objective !== row.objective ||
+              fields.scope !== row.scope),
+        )
       }
       const receipt = { projectId, committedVersion }
       tx.insert(receipts)

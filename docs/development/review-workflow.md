@@ -32,7 +32,7 @@ Codex 使用 [verify](../../.agents/skills/verify/SKILL.md)，Claude Code 使用
 
 ## 依赖边界
 
-[静态规则](../../eslint.config.mjs)检查静态导入、再导出和使用字符串字面量的动态导入。前端页面不得引用数据库或服务端实现，项目领域层独立于 React、TanStack 和数据库。按 [ADR-001](../architecture/decisions/ADR-001-agent-runtime-abstraction.md)，业务层通过 Runtime Provider 调用模型。为后续的 Agent Runtime 预留 `packages/agent-runtime`，当前不引入模型 SDK。新增 SDK 或别名时更新规则和[回归测试](../../tests/lint.test.mjs)。客户端构建仍检查实际打包的模块，防止间接引入数据库。
+[静态规则](../../eslint.config.mjs)检查静态导入、再导出和使用字符串字面量的动态导入。前端页面不得引用数据库或服务端实现，项目领域层独立于 React、TanStack 和数据库。按 [ADR-001](../architecture/decisions/ADR-001-agent-runtime-abstraction.md)，业务层通过 Runtime Provider 调用模型。仅 `packages/agent-runtime` 适配模型 SDK。SDK 隔离探针通过本机模拟上游运行，生产通道尚未启用。新增 SDK 或别名时更新规则和[回归测试](../../tests/lint.test.mjs)。客户端构建仍检查实际打包的模块，防止间接引入数据库。
 
 ## 如何处理审查意见
 

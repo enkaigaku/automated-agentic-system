@@ -53,6 +53,7 @@ export async function replay(p: Page, req: Request) {
 }
 
 type App = {
+  dir: string
   restart: () => Promise<void>
   db: DatabaseSync
   seed: (input?: typeof draft) => Promise<string>
@@ -121,6 +122,7 @@ export const test = base.extend<{ app: App }>({
         await start(process.cwd())
         db = new DatabaseSync(join(dir, 'projects.sqlite'))
         await use({
+          dir,
           db,
           restart: async () => {
             await stop()

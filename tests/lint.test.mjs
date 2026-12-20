@@ -80,3 +80,29 @@ test('最后一个 import 后必须空行，可自动修复', async () => {
   const [fixed] = await new ESLint({ fix: true }).lintText(source, { filePath: domain })
   assert.equal(fixed.output, "import { join } from 'node:path'\n\njoin()\n")
 })
+
+test('规划领域不能使用数据库、运行时、SDK 或 UI，运行时不能访问数据库', async () => {
+  const planning = 'packages/planning/src/index.ts'
+  for (const module of [
+    '@research/database',
+    '@research/agent-runtime',
+    '@anthropic-ai/claude-agent-sdk',
+    'react',
+  ]) {
+    assert.ok(
+      (await rules(planning, "import '" + module + "'")).includes('no-restricted-imports'),
+      module,
+    )
+  }
+  assert.ok(
+    (await rules(component, "void import('@research/agent-runtime')")).includes(
+      'no-restricted-syntax',
+    ),
+  )
+  assert.ok(
+    (await rules('packages/agent-runtime/src/index.ts', "import '@research/database'")).includes(
+      'no-restricted-imports',
+    ),
+  )
+  assert.deepEqual(await rules(server, "import '@research/agent-runtime'"), [])
+})

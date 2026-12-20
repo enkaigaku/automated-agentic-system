@@ -18,8 +18,12 @@ export default defineConfig({
         for (const chunk of Object.values(bundle)) {
           if (chunk.type !== 'chunk') continue
           for (const id of Object.keys(chunk.modules)) {
-            if (/better-sqlite3|drizzle-orm|packages\/database\/|database\.server\./.test(id))
-              this.error('Database dependency in browser bundle: ' + id)
+            if (
+              /better-sqlite3|drizzle-orm|packages\/(?:database|agent-runtime)\/|@anthropic-ai\/|database\.server\./.test(
+                id,
+              )
+            )
+              this.error('Server-only dependency in browser bundle: ' + id)
           }
         }
       },

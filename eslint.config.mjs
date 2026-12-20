@@ -12,6 +12,10 @@ const modelSdk = {
   regex: '^(@anthropic-ai/|@openai/|openai(?:/|$))',
   message: '通过 Runtime Provider 调用模型，SDK 只在 Agent Runtime 内使用。',
 }
+const runtime = {
+  regex: '^(?:@research/agent-runtime)(?:/|$)|(?:^|/)agent-runtime(?:/|$)',
+  message: '仅服务端可接入 Agent Runtime。',
+}
 const database = {
   regex:
     '^(?:@research/database|better-sqlite3|drizzle-orm|node:sqlite)(?:/|$)|(?:^|/)(?:packages/)?database(?:/|$)|(?:^|/)server/|[.]server(?:[.]|$)',
@@ -87,11 +91,19 @@ export default defineConfig(
   {
     files: ['apps/web/src/**/*'],
     ignores: ['apps/web/src/server/**', 'apps/web/src/routes/api/**', 'apps/web/src/server.ts'],
-    rules: boundaries(modelSdk, database),
+    rules: boundaries(modelSdk, database, runtime),
   },
   {
-    files: ['packages/projects/src/**/*'],
-    rules: boundaries(modelSdk, database, framework),
+    files: ['packages/{projects,planning}/src/**/*'],
+    rules: boundaries(modelSdk, database, framework, runtime),
+  },
+  {
+    files: ['packages/agent-runtime/src/**/*'],
+    rules: boundaries(database, framework),
+  },
+  {
+    files: ['packages/database/src/**/*'],
+    rules: boundaries(modelSdk, runtime),
   },
   prettier,
 )

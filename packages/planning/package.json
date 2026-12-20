@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@research/planning",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

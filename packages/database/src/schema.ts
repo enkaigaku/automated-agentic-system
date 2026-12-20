@@ -5,6 +5,8 @@ import {
   integer,
   primaryKey,
   unique,
+  uniqueIndex,
+  foreignKey,
   index,
   check,
 } from 'drizzle-orm/sqlite-core'
@@ -67,4 +69,155 @@ export const refs = sqliteTable(
     label: text().notNull(),
   },
   (t) => [primaryKey({ columns: [t.projectId, t.artifactId] })],
+)
+
+const owner = () =>
+  text('project_id')
+    .notNull()
+    .references(() => projects.id)
+
+export const planningHeads = sqliteTable(
+  'planning_heads',
+  {
+    projectId: owner().primaryKey(),
+    epoch: integer().notNull().default(0),
+    last: integer().notNull().default(0),
+    current: integer(),
+  },
+  () => [
+    check(
+      'head_valid',
+      sql`epoch >= 0 AND last >= 0 AND (current IS NULL OR (current=last AND current>0))`,
+    ),
+  ],
+)
+
+export const planningQuotes = sqliteTable(
+  'planning_quotes',
+  {
+    id: text().primaryKey(),
+    projectId: owner(),
+    snapshot: text().notNull(),
+    state: text({ enum: ['open', 'declined', 'consumed'] }).notNull(),
+  },
+  (t) => [
+    unique().on(t.projectId, t.id),
+    check('quote_state', sql`state in ('open','declined','consumed')`),
+  ],
+)
+
+export const planningRequests = sqliteTable(
+  'planning_requests',
+  {
+    id: text().primaryKey(),
+    projectId: owner(),
+    quoteId: text('quote_id').unique().notNull(),
+    attemptId: text('attempt_id').unique().notNull(),
+    snapshot: text().notNull(),
+    checkPending: integer('check_pending', { mode: 'boolean' }).notNull().default(false),
+  },
+  (t) => [
+    unique().on(t.projectId, t.id),
+    foreignKey({
+      columns: [t.projectId, t.quoteId],
+      foreignColumns: [planningQuotes.projectId, planningQuotes.id],
+    }),
+    uniqueIndex('planning_one_active')
+      .on(t.projectId)
+      .where(sql`json_extract(snapshot,'$.result') in ('reserved','dispatching','unknown')`),
+    check(
+      'planning_amounts',
+      sql`json_type(snapshot,'$.heldJpy') IS 'integer'
+        AND json_extract(snapshot,'$.heldJpy') BETWEEN 0 AND 9007199254740991
+        AND (json_type(snapshot,'$.settledJpy') IS 'null' OR
+          (json_type(snapshot,'$.settledJpy') IS 'integer' AND json_extract(snapshot,'$.settledJpy') BETWEEN 0 AND 9007199254740991))
+        AND (json_type(snapshot,'$.overrunJpy') IS 'null' OR
+          (json_type(snapshot,'$.overrunJpy') IS 'integer' AND json_extract(snapshot,'$.overrunJpy') BETWEEN 0 AND 9007199254740991))`,
+    ),
+    check(
+      'request_owner',
+      sql`json_extract(snapshot,'$.quote.projectId') IS project_id AND json_extract(snapshot,'$.requestId') IS id AND json_extract(snapshot,'$.quote.quoteId') IS quote_id`,
+    ),
+  ],
+)
+
+export const planVersions = sqliteTable(
+  'plan_versions',
+  {
+    projectId: owner(),
+    version: integer().notNull(),
+    epoch: integer().notNull(),
+    requestId: text('request_id').unique(),
+    snapshot: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.version] }),
+    foreignKey({
+      columns: [t.projectId, t.requestId],
+      foreignColumns: [planningRequests.projectId, planningRequests.id],
+    }),
+    check(
+      'plan_version',
+      sql`version>0 AND epoch>=0 AND json_extract(snapshot,'$.version') IS version`,
+    ),
+  ],
+)
+
+export const planningReceipts = sqliteTable('planning_receipts', {
+  key: text().primaryKey(),
+  projectId: owner(),
+  digest: text().notNull(),
+  response: text().notNull(),
+})
+
+export const planningEvents = sqliteTable('planning_events', {
+  eventId: text('event_id').primaryKey(),
+  requestId: text('request_id')
+    .notNull()
+    .references(() => planningRequests.id),
+  kind: text().notNull(),
+  digest: text().notNull(),
+  at: integer().notNull(),
+})
+
+export const planningBindings = sqliteTable('planning_bindings', {
+  quoteId: text('quote_id')
+    .primaryKey()
+    .references(() => planningQuotes.id),
+  providerId: text('provider_id').notNull(),
+  instanceId: text('instance_id').unique(),
+  claimedAt: integer('claimed_at'),
+})
+
+export const planningCalls = sqliteTable(
+  'planning_calls',
+  {
+    providerId: text('provider_id').notNull(),
+    callId: text('call_id').notNull(),
+    requestId: text('request_id')
+      .notNull()
+      .references(() => planningRequests.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.providerId, t.callId] }),
+    index('planning_calls_request').on(t.requestId),
+  ],
+)
+
+export const planningEvidence = sqliteTable(
+  'planning_evidence',
+  {
+    seq: integer().primaryKey({ autoIncrement: true }),
+    eventId: text('event_id')
+      .notNull()
+      .unique()
+      .references(() => planningEvents.eventId),
+    requestId: text('request_id')
+      .notNull()
+      .references(() => planningRequests.id),
+    kind: text({ enum: ['usage', 'invoice'] }).notNull(),
+    status: text({ enum: ['accepted', 'conflict', 'correction'] }).notNull(),
+    snapshot: text().notNull(),
+  },
+  (t) => [index('planning_evidence_request').on(t.requestId, t.kind, t.seq)],
 )

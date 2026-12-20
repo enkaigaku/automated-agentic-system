@@ -16,7 +16,9 @@
     "react-dom": "19.3.1",
     "lucide-react": "1.91.0",
     "zod": "4.6.7",
-    "better-sqlite3": "13.2.0"
+    "better-sqlite3": "13.2.0",
+    "@research/planning": "workspace:*",
+    "@research/agent-runtime": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.3",
