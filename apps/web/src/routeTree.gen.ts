@@ -15,7 +15,17 @@ import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects/$projectId'
 import { Route as ProjectsNewRouteImport } from './routes/projects/new'
 import { Route as ApiProjectsProjectIdRouteImport } from './routes/api/projects/$projectId'
+import { Route as ProjectsProjectIdPlanningRouteImport } from './routes/projects/$projectId_.planning'
 import { Route as ApiProjectsProjectIdArchiveRouteImport } from './routes/api/projects/$projectId/archive'
+import { Route as ApiProjectsProjectIdPlanningRouteImport } from './routes/api/projects/$projectId/planning'
+import { Route as ApiProjectsProjectIdPlanningQuotesRouteImport } from './routes/api/projects/$projectId/planning/quotes'
+import { Route as ApiProjectsProjectIdPlanningRequestsRequestIdRouteImport } from './routes/api/projects/$projectId/planning/requests/$requestId'
+import { Route as ApiProjectsProjectIdPlanningVersionsConfirmRouteImport } from './routes/api/projects/$projectId/planning/versions/confirm'
+import { Route as ApiProjectsProjectIdPlanningVersionsSaveRouteImport } from './routes/api/projects/$projectId/planning/versions/save'
+import { Route as ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRouteImport } from './routes/api/projects/$projectId/planning/quotes/$quoteId/authorize'
+import { Route as ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRouteImport } from './routes/api/projects/$projectId/planning/quotes/$quoteId/decline'
+import { Route as ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRouteImport } from './routes/api/projects/$projectId/planning/requests/$requestId/reconcile'
+import { Route as ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRouteImport } from './routes/api/projects/$projectId/planning/requests/$requestId/revoke'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -47,11 +57,71 @@ const ApiProjectsProjectIdRoute = ApiProjectsProjectIdRouteImport.update({
   path: '/$projectId',
   getParentRoute: () => ApiProjectsRoute,
 } as any)
+const ProjectsProjectIdPlanningRoute =
+  ProjectsProjectIdPlanningRouteImport.update({
+    id: '/projects/$projectId_/planning',
+    path: '/projects/$projectId/planning',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiProjectsProjectIdArchiveRoute =
   ApiProjectsProjectIdArchiveRouteImport.update({
     id: '/archive',
     path: '/archive',
     getParentRoute: () => ApiProjectsProjectIdRoute,
+  } as any)
+const ApiProjectsProjectIdPlanningRoute =
+  ApiProjectsProjectIdPlanningRouteImport.update({
+    id: '/planning',
+    path: '/planning',
+    getParentRoute: () => ApiProjectsProjectIdRoute,
+  } as any)
+const ApiProjectsProjectIdPlanningQuotesRoute =
+  ApiProjectsProjectIdPlanningQuotesRouteImport.update({
+    id: '/quotes',
+    path: '/quotes',
+    getParentRoute: () => ApiProjectsProjectIdPlanningRoute,
+  } as any)
+const ApiProjectsProjectIdPlanningRequestsRequestIdRoute =
+  ApiProjectsProjectIdPlanningRequestsRequestIdRouteImport.update({
+    id: '/requests/$requestId',
+    path: '/requests/$requestId',
+    getParentRoute: () => ApiProjectsProjectIdPlanningRoute,
+  } as any)
+const ApiProjectsProjectIdPlanningVersionsConfirmRoute =
+  ApiProjectsProjectIdPlanningVersionsConfirmRouteImport.update({
+    id: '/versions/confirm',
+    path: '/versions/confirm',
+    getParentRoute: () => ApiProjectsProjectIdPlanningRoute,
+  } as any)
+const ApiProjectsProjectIdPlanningVersionsSaveRoute =
+  ApiProjectsProjectIdPlanningVersionsSaveRouteImport.update({
+    id: '/versions/save',
+    path: '/versions/save',
+    getParentRoute: () => ApiProjectsProjectIdPlanningRoute,
+  } as any)
+const ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRoute =
+  ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRouteImport.update({
+    id: '/$quoteId/authorize',
+    path: '/$quoteId/authorize',
+    getParentRoute: () => ApiProjectsProjectIdPlanningQuotesRoute,
+  } as any)
+const ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRoute =
+  ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRouteImport.update({
+    id: '/$quoteId/decline',
+    path: '/$quoteId/decline',
+    getParentRoute: () => ApiProjectsProjectIdPlanningQuotesRoute,
+  } as any)
+const ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRoute =
+  ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRouteImport.update({
+    id: '/reconcile',
+    path: '/reconcile',
+    getParentRoute: () => ApiProjectsProjectIdPlanningRequestsRequestIdRoute,
+  } as any)
+const ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRoute =
+  ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRouteImport.update({
+    id: '/revoke',
+    path: '/revoke',
+    getParentRoute: () => ApiProjectsProjectIdPlanningRequestsRequestIdRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -61,7 +131,17 @@ export interface FileRoutesByFullPath {
   '/projects/new': typeof ProjectsNewRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/projects/$projectId': typeof ApiProjectsProjectIdRouteWithChildren
+  '/projects/$projectId/planning': typeof ProjectsProjectIdPlanningRoute
   '/api/projects/$projectId/archive': typeof ApiProjectsProjectIdArchiveRoute
+  '/api/projects/$projectId/planning': typeof ApiProjectsProjectIdPlanningRouteWithChildren
+  '/api/projects/$projectId/planning/quotes': typeof ApiProjectsProjectIdPlanningQuotesRouteWithChildren
+  '/api/projects/$projectId/planning/requests/$requestId': typeof ApiProjectsProjectIdPlanningRequestsRequestIdRouteWithChildren
+  '/api/projects/$projectId/planning/versions/confirm': typeof ApiProjectsProjectIdPlanningVersionsConfirmRoute
+  '/api/projects/$projectId/planning/versions/save': typeof ApiProjectsProjectIdPlanningVersionsSaveRoute
+  '/api/projects/$projectId/planning/quotes/$quoteId/authorize': typeof ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRoute
+  '/api/projects/$projectId/planning/quotes/$quoteId/decline': typeof ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRoute
+  '/api/projects/$projectId/planning/requests/$requestId/reconcile': typeof ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRoute
+  '/api/projects/$projectId/planning/requests/$requestId/revoke': typeof ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,7 +150,17 @@ export interface FileRoutesByTo {
   '/projects/new': typeof ProjectsNewRoute
   '/projects': typeof ProjectsIndexRoute
   '/api/projects/$projectId': typeof ApiProjectsProjectIdRouteWithChildren
+  '/projects/$projectId/planning': typeof ProjectsProjectIdPlanningRoute
   '/api/projects/$projectId/archive': typeof ApiProjectsProjectIdArchiveRoute
+  '/api/projects/$projectId/planning': typeof ApiProjectsProjectIdPlanningRouteWithChildren
+  '/api/projects/$projectId/planning/quotes': typeof ApiProjectsProjectIdPlanningQuotesRouteWithChildren
+  '/api/projects/$projectId/planning/requests/$requestId': typeof ApiProjectsProjectIdPlanningRequestsRequestIdRouteWithChildren
+  '/api/projects/$projectId/planning/versions/confirm': typeof ApiProjectsProjectIdPlanningVersionsConfirmRoute
+  '/api/projects/$projectId/planning/versions/save': typeof ApiProjectsProjectIdPlanningVersionsSaveRoute
+  '/api/projects/$projectId/planning/quotes/$quoteId/authorize': typeof ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRoute
+  '/api/projects/$projectId/planning/quotes/$quoteId/decline': typeof ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRoute
+  '/api/projects/$projectId/planning/requests/$requestId/reconcile': typeof ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRoute
+  '/api/projects/$projectId/planning/requests/$requestId/revoke': typeof ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,7 +170,17 @@ export interface FileRoutesById {
   '/projects/new': typeof ProjectsNewRoute
   '/projects/': typeof ProjectsIndexRoute
   '/api/projects/$projectId': typeof ApiProjectsProjectIdRouteWithChildren
+  '/projects/$projectId_/planning': typeof ProjectsProjectIdPlanningRoute
   '/api/projects/$projectId/archive': typeof ApiProjectsProjectIdArchiveRoute
+  '/api/projects/$projectId/planning': typeof ApiProjectsProjectIdPlanningRouteWithChildren
+  '/api/projects/$projectId/planning/quotes': typeof ApiProjectsProjectIdPlanningQuotesRouteWithChildren
+  '/api/projects/$projectId/planning/requests/$requestId': typeof ApiProjectsProjectIdPlanningRequestsRequestIdRouteWithChildren
+  '/api/projects/$projectId/planning/versions/confirm': typeof ApiProjectsProjectIdPlanningVersionsConfirmRoute
+  '/api/projects/$projectId/planning/versions/save': typeof ApiProjectsProjectIdPlanningVersionsSaveRoute
+  '/api/projects/$projectId/planning/quotes/$quoteId/authorize': typeof ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRoute
+  '/api/projects/$projectId/planning/quotes/$quoteId/decline': typeof ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRoute
+  '/api/projects/$projectId/planning/requests/$requestId/reconcile': typeof ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRoute
+  '/api/projects/$projectId/planning/requests/$requestId/revoke': typeof ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,7 +191,17 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/projects/'
     | '/api/projects/$projectId'
+    | '/projects/$projectId/planning'
     | '/api/projects/$projectId/archive'
+    | '/api/projects/$projectId/planning'
+    | '/api/projects/$projectId/planning/quotes'
+    | '/api/projects/$projectId/planning/requests/$requestId'
+    | '/api/projects/$projectId/planning/versions/confirm'
+    | '/api/projects/$projectId/planning/versions/save'
+    | '/api/projects/$projectId/planning/quotes/$quoteId/authorize'
+    | '/api/projects/$projectId/planning/quotes/$quoteId/decline'
+    | '/api/projects/$projectId/planning/requests/$requestId/reconcile'
+    | '/api/projects/$projectId/planning/requests/$requestId/revoke'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,7 +210,17 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/projects'
     | '/api/projects/$projectId'
+    | '/projects/$projectId/planning'
     | '/api/projects/$projectId/archive'
+    | '/api/projects/$projectId/planning'
+    | '/api/projects/$projectId/planning/quotes'
+    | '/api/projects/$projectId/planning/requests/$requestId'
+    | '/api/projects/$projectId/planning/versions/confirm'
+    | '/api/projects/$projectId/planning/versions/save'
+    | '/api/projects/$projectId/planning/quotes/$quoteId/authorize'
+    | '/api/projects/$projectId/planning/quotes/$quoteId/decline'
+    | '/api/projects/$projectId/planning/requests/$requestId/reconcile'
+    | '/api/projects/$projectId/planning/requests/$requestId/revoke'
   id:
     | '__root__'
     | '/'
@@ -109,7 +229,17 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/projects/'
     | '/api/projects/$projectId'
+    | '/projects/$projectId_/planning'
     | '/api/projects/$projectId/archive'
+    | '/api/projects/$projectId/planning'
+    | '/api/projects/$projectId/planning/quotes'
+    | '/api/projects/$projectId/planning/requests/$requestId'
+    | '/api/projects/$projectId/planning/versions/confirm'
+    | '/api/projects/$projectId/planning/versions/save'
+    | '/api/projects/$projectId/planning/quotes/$quoteId/authorize'
+    | '/api/projects/$projectId/planning/quotes/$quoteId/decline'
+    | '/api/projects/$projectId/planning/requests/$requestId/reconcile'
+    | '/api/projects/$projectId/planning/requests/$requestId/revoke'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -118,6 +248,7 @@ export interface RootRouteChildren {
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
   ProjectsNewRoute: typeof ProjectsNewRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
+  ProjectsProjectIdPlanningRoute: typeof ProjectsProjectIdPlanningRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -164,6 +295,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProjectsProjectIdRouteImport
       parentRoute: typeof ApiProjectsRoute
     }
+    '/projects/$projectId_/planning': {
+      id: '/projects/$projectId_/planning'
+      path: '/projects/$projectId/planning'
+      fullPath: '/projects/$projectId/planning'
+      preLoaderRoute: typeof ProjectsProjectIdPlanningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/projects/$projectId/archive': {
       id: '/api/projects/$projectId/archive'
       path: '/archive'
@@ -171,15 +309,141 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProjectsProjectIdArchiveRouteImport
       parentRoute: typeof ApiProjectsProjectIdRoute
     }
+    '/api/projects/$projectId/planning': {
+      id: '/api/projects/$projectId/planning'
+      path: '/planning'
+      fullPath: '/api/projects/$projectId/planning'
+      preLoaderRoute: typeof ApiProjectsProjectIdPlanningRouteImport
+      parentRoute: typeof ApiProjectsProjectIdRoute
+    }
+    '/api/projects/$projectId/planning/quotes': {
+      id: '/api/projects/$projectId/planning/quotes'
+      path: '/quotes'
+      fullPath: '/api/projects/$projectId/planning/quotes'
+      preLoaderRoute: typeof ApiProjectsProjectIdPlanningQuotesRouteImport
+      parentRoute: typeof ApiProjectsProjectIdPlanningRoute
+    }
+    '/api/projects/$projectId/planning/requests/$requestId': {
+      id: '/api/projects/$projectId/planning/requests/$requestId'
+      path: '/requests/$requestId'
+      fullPath: '/api/projects/$projectId/planning/requests/$requestId'
+      preLoaderRoute: typeof ApiProjectsProjectIdPlanningRequestsRequestIdRouteImport
+      parentRoute: typeof ApiProjectsProjectIdPlanningRoute
+    }
+    '/api/projects/$projectId/planning/versions/confirm': {
+      id: '/api/projects/$projectId/planning/versions/confirm'
+      path: '/versions/confirm'
+      fullPath: '/api/projects/$projectId/planning/versions/confirm'
+      preLoaderRoute: typeof ApiProjectsProjectIdPlanningVersionsConfirmRouteImport
+      parentRoute: typeof ApiProjectsProjectIdPlanningRoute
+    }
+    '/api/projects/$projectId/planning/versions/save': {
+      id: '/api/projects/$projectId/planning/versions/save'
+      path: '/versions/save'
+      fullPath: '/api/projects/$projectId/planning/versions/save'
+      preLoaderRoute: typeof ApiProjectsProjectIdPlanningVersionsSaveRouteImport
+      parentRoute: typeof ApiProjectsProjectIdPlanningRoute
+    }
+    '/api/projects/$projectId/planning/quotes/$quoteId/authorize': {
+      id: '/api/projects/$projectId/planning/quotes/$quoteId/authorize'
+      path: '/$quoteId/authorize'
+      fullPath: '/api/projects/$projectId/planning/quotes/$quoteId/authorize'
+      preLoaderRoute: typeof ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRouteImport
+      parentRoute: typeof ApiProjectsProjectIdPlanningQuotesRoute
+    }
+    '/api/projects/$projectId/planning/quotes/$quoteId/decline': {
+      id: '/api/projects/$projectId/planning/quotes/$quoteId/decline'
+      path: '/$quoteId/decline'
+      fullPath: '/api/projects/$projectId/planning/quotes/$quoteId/decline'
+      preLoaderRoute: typeof ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRouteImport
+      parentRoute: typeof ApiProjectsProjectIdPlanningQuotesRoute
+    }
+    '/api/projects/$projectId/planning/requests/$requestId/reconcile': {
+      id: '/api/projects/$projectId/planning/requests/$requestId/reconcile'
+      path: '/reconcile'
+      fullPath: '/api/projects/$projectId/planning/requests/$requestId/reconcile'
+      preLoaderRoute: typeof ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRouteImport
+      parentRoute: typeof ApiProjectsProjectIdPlanningRequestsRequestIdRoute
+    }
+    '/api/projects/$projectId/planning/requests/$requestId/revoke': {
+      id: '/api/projects/$projectId/planning/requests/$requestId/revoke'
+      path: '/revoke'
+      fullPath: '/api/projects/$projectId/planning/requests/$requestId/revoke'
+      preLoaderRoute: typeof ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRouteImport
+      parentRoute: typeof ApiProjectsProjectIdPlanningRequestsRequestIdRoute
+    }
   }
 }
 
+interface ApiProjectsProjectIdPlanningQuotesRouteChildren {
+  ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRoute: typeof ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRoute
+  ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRoute: typeof ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRoute
+}
+
+const ApiProjectsProjectIdPlanningQuotesRouteChildren: ApiProjectsProjectIdPlanningQuotesRouteChildren =
+  {
+    ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRoute:
+      ApiProjectsProjectIdPlanningQuotesQuoteIdAuthorizeRoute,
+    ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRoute:
+      ApiProjectsProjectIdPlanningQuotesQuoteIdDeclineRoute,
+  }
+
+const ApiProjectsProjectIdPlanningQuotesRouteWithChildren =
+  ApiProjectsProjectIdPlanningQuotesRoute._addFileChildren(
+    ApiProjectsProjectIdPlanningQuotesRouteChildren,
+  )
+
+interface ApiProjectsProjectIdPlanningRequestsRequestIdRouteChildren {
+  ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRoute: typeof ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRoute
+  ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRoute: typeof ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRoute
+}
+
+const ApiProjectsProjectIdPlanningRequestsRequestIdRouteChildren: ApiProjectsProjectIdPlanningRequestsRequestIdRouteChildren =
+  {
+    ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRoute:
+      ApiProjectsProjectIdPlanningRequestsRequestIdReconcileRoute,
+    ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRoute:
+      ApiProjectsProjectIdPlanningRequestsRequestIdRevokeRoute,
+  }
+
+const ApiProjectsProjectIdPlanningRequestsRequestIdRouteWithChildren =
+  ApiProjectsProjectIdPlanningRequestsRequestIdRoute._addFileChildren(
+    ApiProjectsProjectIdPlanningRequestsRequestIdRouteChildren,
+  )
+
+interface ApiProjectsProjectIdPlanningRouteChildren {
+  ApiProjectsProjectIdPlanningQuotesRoute: typeof ApiProjectsProjectIdPlanningQuotesRouteWithChildren
+  ApiProjectsProjectIdPlanningRequestsRequestIdRoute: typeof ApiProjectsProjectIdPlanningRequestsRequestIdRouteWithChildren
+  ApiProjectsProjectIdPlanningVersionsConfirmRoute: typeof ApiProjectsProjectIdPlanningVersionsConfirmRoute
+  ApiProjectsProjectIdPlanningVersionsSaveRoute: typeof ApiProjectsProjectIdPlanningVersionsSaveRoute
+}
+
+const ApiProjectsProjectIdPlanningRouteChildren: ApiProjectsProjectIdPlanningRouteChildren =
+  {
+    ApiProjectsProjectIdPlanningQuotesRoute:
+      ApiProjectsProjectIdPlanningQuotesRouteWithChildren,
+    ApiProjectsProjectIdPlanningRequestsRequestIdRoute:
+      ApiProjectsProjectIdPlanningRequestsRequestIdRouteWithChildren,
+    ApiProjectsProjectIdPlanningVersionsConfirmRoute:
+      ApiProjectsProjectIdPlanningVersionsConfirmRoute,
+    ApiProjectsProjectIdPlanningVersionsSaveRoute:
+      ApiProjectsProjectIdPlanningVersionsSaveRoute,
+  }
+
+const ApiProjectsProjectIdPlanningRouteWithChildren =
+  ApiProjectsProjectIdPlanningRoute._addFileChildren(
+    ApiProjectsProjectIdPlanningRouteChildren,
+  )
+
 interface ApiProjectsProjectIdRouteChildren {
   ApiProjectsProjectIdArchiveRoute: typeof ApiProjectsProjectIdArchiveRoute
+  ApiProjectsProjectIdPlanningRoute: typeof ApiProjectsProjectIdPlanningRouteWithChildren
 }
 
 const ApiProjectsProjectIdRouteChildren: ApiProjectsProjectIdRouteChildren = {
   ApiProjectsProjectIdArchiveRoute: ApiProjectsProjectIdArchiveRoute,
+  ApiProjectsProjectIdPlanningRoute:
+    ApiProjectsProjectIdPlanningRouteWithChildren,
 }
 
 const ApiProjectsProjectIdRouteWithChildren =
@@ -203,6 +467,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
   ProjectsNewRoute: ProjectsNewRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
+  ProjectsProjectIdPlanningRoute: ProjectsProjectIdPlanningRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

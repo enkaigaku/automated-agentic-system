@@ -11,3 +11,28 @@
 | AC-11 | 归档 → 重启 → 原地址 | 普通列表不可见，历史只读，引用保留 |
 
 提交前覆盖全部 12 个 AC。快速真实冒烟使用 AC-01 与 AC-10，失败后查看 trace 中的操作、请求和页面快照。
+
+# SPEC-002 验证路径
+
+[验收矩阵](../specs/002-research-planning/quickstart.md)区分领域、数据库、运行时和浏览器证据。以下命令从仓库根目录执行，使用临时目录和合成事件。编号仅指本节所属规格。当前不需要模型凭证。
+
+| 场景 | 命令 | 必须看到 |
+| --- | --- | --- |
+| AC-02、16、17、19、24 | `pnpm exec vitest run packages/planning` | 十进制分类汇总后一次取整，500 组余额与缺口守恒，固定种子 20261220 |
+| AC-01、05、06、07、23 | `pnpm exec vitest run tests/planning/contracts.test.ts packages/planning` | OpenAPI 与真实服务回执一致，拒绝空白、重复标识、跨项目和金额矛盾 |
+| AC-01、03、04、09、16 | `pnpm exec vitest run tests/planning/lifecycle.test.ts -t '报价\|撤销\|派发'` | 预览、拒绝、撤销先赢均零调用，派发先赢只调用一次，过期配置不能发出 |
+| AC-08、10、13、14、15、20、21、22 | `pnpm exec vitest run tests/planning/lifecycle.test.ts -t '修订\|只读\|迟到\|回滚'` | 旧修订不可确认，改回原范围仍只读，迟到输出不升版但照常核费 |
+| AC-11、12、18、19、23、24 | `pnpm exec vitest run tests/planning/lifecycle.test.ts` | 新连接只核对，重复用量与补账不二次抵扣，冲突账目阻止授权，首次停止原因保留 |
+| AC-06、11、12、18、19 | `pnpm exec vitest run tests/planning/evidence.test.ts` | 重启后原证据去重，拒绝跨项目调用，只有关联原冲突的更正才调整账目 |
+| AC-03、11、12、23 | `pnpm exec vitest run tests/planning/restart.test.ts` | 多个调度者只领取一次，失效未发则释放，在途停机后仅核对 |
+| AC-05、06、23 | `pnpm exec vitest run tests/planning/runtime.test.ts` | 合成输入、越权拒绝、错误结果、汇率取整与 SDK 结构适配 |
+| T014 本地适配 | `pnpm exec vitest run tests/planning/local.test.ts` | 非预期工具、错误结果不发布，等额或监控丢失后拒绝后续转发，正常对照产生一版 |
+| T016、T017 | `pnpm exec vitest run tests/planning/http.test.ts tests/planning/client.test.ts` | 九个操作匹配 OpenAPI，拒绝跨源、伪造费用与过大载荷。暂存与回执按项目、原键核对 |
+| T018、T019 | `pnpm build && pnpm exec playwright test planning.spec.ts` | 375px 和键盘、拒绝与撤销、授权前后断线、重生成、冲突、确认后分版、失效与归档只读 |
+| T013 独立探针 | `pnpm sdk:probe` | Linux x64 加 Bubblewrap。独立回环中输出六条记录，预算和轮次均停止，监控失效后新增转发为零。未能隔离则不得标为 SDK 已验证 |
+| T020 费用与恢复 | `pnpm build && pnpm exec playwright test planning-budget.spec.ts` | 61 预留、31 入账，双窗口竞争只接受一个请求，实付超额、项目缺口和订阅补账可分辨 |
+| T021 内容与版本 | `pnpm exec vitest run tests/planning/content.test.ts`，构建后运行 `pnpm exec playwright test planning-version.spec.ts` | 非法成果不覆盖旧版，失败仍计 8 日元。回滚、原键恢复、双标签和归档后保持版本与费用一致 |
+| T022 行为基线 | `pnpm exec vitest run tests/planning/evals --reporter=verbose` | E1 至 E5 合成对照、越权消息后拒绝成果、断线恢复及首次停止后新增转发为零 |
+| 迁移与回退 | `pnpm exec vitest run tests/planning/migration.test.ts` | 旧库中断升级后能重试，重开仍保留项目回执和成果引用 |
+
+本表随 SPEC-002 扩展。默认验收运行 `pnpm verify`。浏览器回归覆盖 SPEC-001 和 SPEC-002。只有测试进程可注入合成 Provider。运行时替身不证明真实模型的行为或实际账单。

@@ -13,7 +13,7 @@ Codex 使用 [verify](../../.agents/skills/verify/SKILL.md)，Claude Code 使用
 ## 自动检查与审查边界
 
 - [CI](../../.github/workflows/ci.yml) 在 PR 和 main 推送上执行锁定安装与完整验收，摘要列出分支 SHA、实际测试的 SHA 和结果。失败时仅上传生成的截图和 trace，保留 3 天。PR 代码可操纵测试和产物，禁止在特权作业下载或执行。
-- [Claude review](../../.github/workflows/claude-review.yml) 在默认分支接收 CI 完成事件。只对校验通过、同仓库、目标为 main、用户发起且非草稿的当前 PR 调用 Sonnet。缺失关联 PR、外部 fork、过期提交均不发起此审查。检查 Actions 中的独立运行和 PR 上的报告。仅 PR #2 在原基准和分支上由迁移作业调用固定在 237a846 的原流程，仍按旧流程检出分支，无法验证新触发器。新流程明确排除该 PR。合并后删除迁移作业及对应排除条件。
+- [Claude review](../../.github/workflows/claude-review.yml) 在默认分支接收 CI 完成事件。只对校验通过、同仓库、目标为 main、用户发起且非草稿的当前 PR 调用 Sonnet。缺失关联 PR、外部 fork、过期提交均不发起此审查。检查 Actions 中的独立运行和 PR 上的报告。[PR #3 的首轮独立审查](https://github.com/enkaigaku/automated-agentic-system/actions/runs/50621935897)已验证这一流程。
 - 常规审查只检出事件时 main 的 SHA，不安装分支依赖。Git 读取 PR 对象，取合并基点以来的补丁和全量路径。补丁省略锁文件与生成的路由树。重命名按删除和新增处理。基准 [REVIEW.md](../../REVIEW.md)、CLAUDE.md、宪法和[路径规则](../../verification/reliability.json)约束本轮。历史最多选最近三个不同旧提交的 Actions 报告，所有评论和补丁均视为不可信输入。
 - Claude 仅有读取工具和只读 GitHub 权限，使用 Secret `CLAUDE_CODE_OAUTH_TOKEN`，无 API Key 兜底。每轮消耗订阅额度，与应用内预算分开。独立发布作业不检出代码、不接收 Claude 凭证，复核 PR 状态与 SHA 后发布结果和提交状态。状态永远绑定所审 SHA。发布前检查与写评论之间如发生新推送，按报告标题识别过期结果。
 - 该隔离适用于本工作流。拥有同仓库工作流写权限者仍可创建其他工作流访问仓库级 Secret。限制写权限，保护 main 与工作流变更。需要更强隔离时将凭证迁移到仅允许 main 的受保护 Environment 并调整审查作业。未配置前不依赖此保护。
@@ -32,7 +32,7 @@ Codex 使用 [verify](../../.agents/skills/verify/SKILL.md)，Claude Code 使用
 
 ## 依赖边界
 
-[静态规则](../../eslint.config.mjs)检查静态导入、再导出和使用字符串字面量的动态导入。前端页面不得引用数据库或服务端实现，项目领域层独立于 React、TanStack 和数据库。按 [ADR-001](../architecture/decisions/ADR-001-agent-runtime-abstraction.md)，业务层通过 Runtime Provider 调用模型。为后续的 Agent Runtime 预留 `packages/agent-runtime`，当前不引入模型 SDK。新增 SDK 或别名时更新规则和[回归测试](../../tests/lint.test.mjs)。客户端构建仍检查实际打包的模块，防止间接引入数据库。
+[静态规则](../../eslint.config.mjs)检查静态导入、再导出和使用字符串字面量的动态导入。前端页面不得引用数据库或服务端实现，项目领域层独立于 React、TanStack 和数据库。按 [ADR-001](../architecture/decisions/ADR-001-agent-runtime-abstraction.md)，业务层通过 Runtime Provider 调用模型。仅 `packages/agent-runtime` 适配模型 SDK。SDK 隔离探针通过本机模拟上游运行，生产通道尚未启用。新增 SDK 或别名时更新规则和[回归测试](../../tests/lint.test.mjs)。客户端构建仍检查实际打包的模块，防止间接引入数据库。
 
 ## 如何处理审查意见
 

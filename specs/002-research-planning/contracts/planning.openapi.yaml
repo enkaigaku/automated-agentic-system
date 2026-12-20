@@ -1,0 +1,1060 @@
+openapi: 3.1.0
+info:
+  title: ResearchOS 研究规划
+  version: 0.2.0
+  description: 仅限本机同源。读取不缓存，拒绝未知查询参数。写操作需同源 Origin 与幂等键。有正文的写入按 UTF-8 字节流限制为 1 MiB，超限返回 400 BAD_REQUEST。金额以日元整数表示，单价、账单原币金额和汇率采用十进制字符串。
+paths:
+  /api/projects/{projectId}/planning:
+    get:
+      operationId: readPlanning
+      summary: 读取项目规划快照与历史，版本及请求按新到旧排列
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      responses:
+        '200':
+          description: 读取项目规划快照与历史，版本及请求按新到旧排列
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          description: 读取失败
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - code
+                - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - READ_FAILED
+                  message:
+                    type: string
+                    pattern: \S
+  /api/projects/{projectId}/planning/quotes:
+    post:
+      operationId: quotePlanning
+      summary: 创建不可变报价，不生成、不预留
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/Origin'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Basis'
+      responses:
+        '201':
+          description: 创建不可变报价，不生成、不预留
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /api/projects/{projectId}/planning/quotes/{quoteId}/decline:
+    post:
+      operationId: declinePlanning
+      summary: 拒绝未接受的报价
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/quoteId'
+      - $ref: '#/components/parameters/Origin'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      responses:
+        '200':
+          description: 拒绝未接受的报价
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteReceipt'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /api/projects/{projectId}/planning/quotes/{quoteId}/authorize:
+    post:
+      operationId: authorizePlanning
+      summary: 一次授权并预留，凭请求标识查询
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/quoteId'
+      - $ref: '#/components/parameters/Origin'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      responses:
+        '202':
+          description: 一次授权并预留，凭请求标识查询
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '422':
+          $ref: '#/components/responses/Error422'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskAcceptance'
+      description: 明确接受在途费用可能超出本次软上限和项目预算。缺少正文或结构错误返回 400，拒绝风险或风险版本错误返回 422，报价已变更返回 409。
+  /api/projects/{projectId}/planning/requests/{requestId}:
+    get:
+      operationId: readPlanningRequest
+      summary: 查询单个请求及费用
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/requestId'
+      responses:
+        '200':
+          description: 查询单个请求及费用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          description: 读取失败
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - code
+                - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - READ_FAILED
+                  message:
+                    type: string
+                    pattern: \S
+  /api/projects/{projectId}/planning/requests/{requestId}/revoke:
+    post:
+      operationId: revokePlanning
+      summary: 撤销尚未派发的请求
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/requestId'
+      - $ref: '#/components/parameters/Origin'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      responses:
+        '200':
+          description: 撤销尚未派发的请求
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /api/projects/{projectId}/planning/requests/{requestId}/reconcile:
+    post:
+      operationId: reconcilePlanning
+      summary: 排入原请求的只读核对，不发起生成
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/requestId'
+      - $ref: '#/components/parameters/Origin'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      responses:
+        '202':
+          description: 排入原请求的只读核对，不发起生成
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /api/projects/{projectId}/planning/versions/save:
+    post:
+      operationId: savePlan
+      summary: 保存草稿或从已确认计划创建下一版本
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/Origin'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Edit'
+      responses:
+        '200':
+          description: 保存草稿或从已确认计划创建下一版本
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReceipt'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /api/projects/{projectId}/planning/versions/confirm:
+    post:
+      operationId: confirmPlan
+      summary: 确认所见版本及具体修订
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/Origin'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanBasis'
+      responses:
+        '200':
+          description: 确认所见版本及具体修订
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReceipt'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+components:
+  parameters:
+    projectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    quoteId:
+      name: quoteId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Idempotency-Key:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      schema:
+        type: string
+        pattern: ^http://(localhost|127\.0\.0\.1)(:[0-9]+)?$
+      description: 必须与本机请求实际来源完全一致。
+  schemas:
+    Content:
+      $ref: ./plan-content.schema.json
+    Basis:
+      type: object
+      additionalProperties: false
+      required:
+      - projectVersion
+      - plan
+      properties:
+        projectVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        plan:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - version
+            - revision
+            - confirmed
+            properties:
+              version:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              revision:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              confirmed:
+                type: boolean
+          - type: 'null'
+      description: projectVersion 对应 SPEC-001 资料版本。当前无适用计划时 plan 为 null。
+    Input:
+      type: object
+      additionalProperties: false
+      required:
+      - topic
+      - objective
+      - scope
+      properties:
+        topic:
+          type: string
+          pattern: \S
+        objective:
+          type: string
+          pattern: \S
+        scope:
+          type: string
+          pattern: \S
+    Plan:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - revision
+      - input
+      - projectVersion
+      - content
+      - source
+      - createdAt
+      - savedAt
+      - confirmedAt
+      - status
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          $ref: '#/components/schemas/Input'
+        projectVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        content:
+          $ref: '#/components/schemas/Content'
+        source:
+          type: string
+          enum:
+          - ai
+          - manual
+        createdAt:
+          type: string
+          format: date-time
+        savedAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - draft
+          - confirmed
+          - historical
+          - outdated
+          - archived
+    Budget:
+      type: object
+      additionalProperties: false
+      required:
+      - limitJpy
+      - settledJpy
+      - reservedJpy
+      - availableJpy
+      - shortfallJpy
+      - blockedBy
+      properties:
+        limitJpy:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 999999999
+          - type: 'null'
+        settledJpy:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        reservedJpy:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        availableJpy:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          - type: 'null'
+        shortfallJpy:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        blockedBy:
+          type: array
+          minItems: 0
+          items:
+            type: string
+            enum:
+            - MISSING_INPUT
+            - ARCHIVED
+            - INSUFFICIENT
+            - ACTIVE
+            - UNKNOWN
+            - ANOMALY
+            - UNAVAILABLE
+    Rate:
+      type: object
+      additionalProperties: false
+      required:
+      - category
+      - unitSize
+      - quotedUnits
+      - unitPrice
+      properties:
+        category:
+          type: string
+          pattern: \S
+        unitSize:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        quotedUnits:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: 用于报价的分类用量，最终用量可能更高。
+        unitPrice:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+    Quote:
+      type: object
+      additionalProperties: false
+      required:
+      - projectId
+      - quoteId
+      - basis
+      - input
+      - model
+      - configVersion
+      - mode
+      - currency
+      - rates
+      - rateSource
+      - fxJpyPerUnit
+      - fxSource
+      - fxAsOf
+      - softLimitJpy
+      - budget
+      - createdAt
+      - expiresAt
+      - riskVersion
+      - riskNotice
+      - jpyPerUsd
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        quoteId:
+          type: string
+          format: uuid
+        basis:
+          $ref: '#/components/schemas/Basis'
+        input:
+          $ref: '#/components/schemas/Input'
+        model:
+          type: string
+          pattern: \S
+        configVersion:
+          type: string
+          pattern: \S
+        mode:
+          type: string
+          enum:
+          - subscription
+          - invoice
+        currency:
+          type: string
+          enum:
+          - USD
+          - JPY
+        rates:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Rate'
+        rateSource:
+          type: string
+          pattern: \S
+        fxJpyPerUnit:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+          description: 必须大于零。日元计价固定为 1。
+          not:
+            pattern: ^0(\.0+)?$
+        fxSource:
+          type: string
+          pattern: \S
+        fxAsOf:
+          type: string
+          format: date-time
+        softLimitJpy:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+          description: 本次预算停止阈值和预留金额，实际结算可能超出。
+        budget:
+          $ref: '#/components/schemas/Budget'
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        riskVersion:
+          type: string
+          const: planning-soft-v1
+        riskNotice:
+          type: string
+          const: 达到软上限时系统会请求停止。已发出的调用仍可能产生费用，最终金额可能超过本次报价和项目预算。
+        jpyPerUsd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+          description: 折算 SDK 美元停止阈值的锁定正汇率。美元报价须与 fxJpyPerUnit 一致。
+          not:
+            pattern: ^0(\.0+)?$
+    Request:
+      type: object
+      additionalProperties: false
+      required:
+      - requestId
+      - quote
+      - decision
+      - result
+      - billing
+      - usage
+      - estimateJpy
+      - heldJpy
+      - settledJpy
+      - overrunJpy
+      - invoice
+      - resultVersion
+      - reason
+      - authorizedAt
+      - updatedAt
+      - events
+      - acceptance
+      - stop
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        quote:
+          $ref: '#/components/schemas/Quote'
+        decision:
+          type: string
+          enum:
+          - authorized
+          - revoked
+          - invalidated
+        result:
+          type: string
+          enum:
+          - reserved
+          - dispatching
+          - unknown
+          - succeeded
+          - failed
+          - stale
+          - cancelled
+          - stopped
+        billing:
+          type: string
+          enum:
+          - held
+          - pending
+          - settled
+          - released
+          - anomaly
+        usage:
+          anyOf:
+          - type: array
+            minItems: 1
+            items:
+              type: object
+              additionalProperties: false
+              required:
+              - category
+              - units
+              properties:
+                category:
+                  type: string
+                  pattern: \S
+                units:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+          - type: 'null'
+          description: 仅含已核实的最终分类用量。未取得时为 null。
+        estimateJpy:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          - type: 'null'
+        heldJpy:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        settledJpy:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          - type: 'null'
+        overrunJpy:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          - type: 'null'
+          description: 最终结算超过预留的正差额。未核清为 null，未超额为 0，与项目 shortfallJpy 分列。
+        invoice:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - currency
+            - amount
+            properties:
+              currency:
+                type: string
+                enum:
+                - USD
+                - JPY
+              amount:
+                type: string
+                pattern: ^(0|[1-9][0-9]*)(\.[0-9]+)?$
+          - type: 'null'
+          description: 没有可归属的账单时为 null，不能解释为实付零。
+        resultVersion:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 9007199254740991
+          - type: 'null'
+        reason:
+          anyOf:
+          - type: string
+            pattern: \S
+          - type: 'null'
+        authorizedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        events:
+          type: array
+          minItems: 0
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - at
+            - kind
+            - reason
+            properties:
+              at:
+                type: string
+                format: date-time
+              kind:
+                type: string
+                pattern: \S
+              reason:
+                anyOf:
+                - type: string
+                  pattern: \S
+                - type: 'null'
+        acceptance:
+          $ref: '#/components/schemas/RiskAcceptance'
+        stop:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - reason
+            - at
+            - estimateJpy
+            properties:
+              reason:
+                type: string
+                enum:
+                - SOFT_LIMIT
+                - SDK_BUDGET
+                - MONITOR_LOST
+                - BALANCE
+                - TURN_LIMIT
+                - TIMEOUT
+              at:
+                type: string
+                format: date-time
+              estimateJpy:
+                anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: 'null'
+          - type: 'null'
+          description: 首次停止记录，未触发时为 null。仅最终账单超额不补造停止事件。
+      description: 结果和预算结算独立推进。quote.budget 是预览时的快照，当前余额以 Overview.budget 为准。
+    Overview:
+      type: object
+      additionalProperties: false
+      required:
+      - projectId
+      - basis
+      - missingFields
+      - budget
+      - availability
+      - versions
+      - requests
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        basis:
+          $ref: '#/components/schemas/Basis'
+        missingFields:
+          type: array
+          minItems: 0
+          items:
+            type: string
+            enum:
+            - objective
+            - scope
+            - budgetJpy
+        budget:
+          $ref: '#/components/schemas/Budget'
+        availability:
+          type: object
+          additionalProperties: false
+          required:
+          - enabled
+          - reason
+          properties:
+            enabled:
+              type: boolean
+            reason:
+              anyOf:
+              - type: string
+                pattern: \S
+              - type: 'null'
+        versions:
+          type: array
+          minItems: 0
+          items:
+            $ref: '#/components/schemas/Plan'
+        requests:
+          type: array
+          minItems: 0
+          items:
+            $ref: '#/components/schemas/Request'
+    Receipt:
+      type: object
+      additionalProperties: false
+      required:
+      - key
+      - projectId
+      - requestId
+      properties:
+        key:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+    PlanReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - key
+      - projectId
+      - version
+      - revision
+      properties:
+        key:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+    QuoteReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - key
+      - quoteId
+      - decision
+      properties:
+        key:
+          type: string
+          format: uuid
+        quoteId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum:
+          - declined
+    Edit:
+      type: object
+      additionalProperties: false
+      required:
+      - basis
+      - content
+      properties:
+        basis:
+          $ref: '#/components/schemas/PlanBasis'
+        content:
+          $ref: '#/components/schemas/Content'
+    PlanBasis:
+      type: object
+      additionalProperties: false
+      required:
+      - projectVersion
+      - plan
+      properties:
+        projectVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        plan:
+          type: object
+          additionalProperties: false
+          required:
+          - version
+          - revision
+          - confirmed
+          properties:
+            version:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            revision:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            confirmed:
+              type: boolean
+          description: 确认、编辑和报价须核对 version、revision 与 confirmed。
+    RiskAcceptance:
+      type: object
+      additionalProperties: false
+      required:
+      - riskVersion
+      - acceptOverrun
+      properties:
+        riskVersion:
+          type: string
+          const: planning-soft-v1
+        acceptOverrun:
+          type: boolean
+          const: true
+  responses:
+    Error400:
+      description: 请求、来源或参数格式错误
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            properties:
+              code:
+                type: string
+                enum:
+                - BAD_REQUEST
+              message:
+                type: string
+                pattern: \S
+    Error404:
+      description: 项目或其下的记录不存在
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            properties:
+              code:
+                type: string
+                enum:
+                - NOT_FOUND
+              message:
+                type: string
+                pattern: \S
+    Error409:
+      description: 状态已变化、键被复用或预算受限
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            properties:
+              code:
+                type: string
+                enum:
+                - KEY_REUSED
+                - STALE_BASIS
+                - ARCHIVED
+                - QUOTE_EXPIRED
+                - QUOTE_CHANGED
+                - QUOTE_USED
+                - ACTIVE_REQUEST
+                - BUDGET_INSUFFICIENT
+                - BILLING_BLOCKED
+                - ALREADY_DISPATCHED
+                - READ_ONLY
+              message:
+                type: string
+                pattern: \S
+    Error422:
+      description: 含逐项错误路径
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - fields
+            properties:
+              code:
+                type: string
+                enum:
+                - INVALID_FIELDS
+                - INCOMPLETE_PROJECT
+                - RISK_NOT_ACCEPTED
+              message:
+                type: string
+                pattern: \S
+              fields:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - path
+                  - message
+                  properties:
+                    path:
+                      type: string
+                      pattern: \S
+                    message:
+                      type: string
+                      pattern: \S
+    Error503:
+      description: 服务不可用或写入结果未知，须按原键核对
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            properties:
+              code:
+                type: string
+                enum:
+                - READ_FAILED
+                - PROVIDER_UNAVAILABLE
+                - WRITE_FAILED
+                - RESULT_UNKNOWN
+              message:
+                type: string
+                pattern: \S

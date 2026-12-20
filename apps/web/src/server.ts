@@ -1,4 +1,4 @@
-import './server/database.server'
+import './server/planning.server'
 import { createStartHandler, defaultStreamHandler } from '@tanstack/react-start/server'
 
 export default { fetch: createStartHandler(defaultStreamHandler) }

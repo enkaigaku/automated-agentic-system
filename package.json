@@ -19,7 +19,8 @@
     "test": "vitest run && node --test tests/lint.test.mjs verification/*.test.mjs",
     "verify:quick": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "verify:smoke": "pnpm build && playwright test -g \"AC-01 |AC-10 \"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "sdk:probe": "node tests/planning/sdk-probe/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

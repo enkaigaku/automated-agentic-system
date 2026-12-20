@@ -44,20 +44,18 @@ test('V-AC-03 select trusted checks once for both sides of renames and deleted f
   assert.doesNotMatch(JSON.stringify(publish), /CLAUDE_CODE_OAUTH_TOKEN/)
 })
 
-test('V-AC-03 limit the migration to its original PR and reject missing context', () => {
+test('V-AC-03 keep Claude out of CI and require a successful, linked same-repo PR', () => {
   const ci = parse(read('.github/workflows/ci.yml'))
-  const migration = ci.jobs['bootstrap-review']
-  if (migration) {
-    assert.ok(migration.if.includes('github.event.pull_request.number == 2 &&'))
-    assert.ok(
-      migration.if.includes(
-        "github.event.pull_request.base.sha == '237a84640e163b085fc73fc56956f127f3d586e2' &&",
-      ),
-    )
-    assert.ok(
-      workflow.jobs.review.if.includes('github.event.workflow_run.pull_requests[0].number != 2 &&'),
-    )
-  }
+  assert.deepEqual(Object.keys(ci.jobs), ['verify'])
+  assert.deepEqual(ci.permissions, { contents: 'read' })
+  assert.doesNotMatch(JSON.stringify(ci), /CLAUDE_CODE_OAUTH_TOKEN|bootstrap-review/)
+  const guard = workflow.jobs.review.if
+  assert.ok(guard.includes("github.event.workflow_run.conclusion == 'success'"))
+  assert.ok(
+    guard.includes('github.event.workflow_run.head_repository.full_name == github.repository'),
+  )
+  assert.ok(guard.includes('github.event.workflow_run.pull_requests[0].number > 0'))
+  assert.ok(guard.includes("github.event.workflow_run.pull_requests[0].base.ref == 'main'"))
   const prepare = workflow.jobs.review.steps.find((step) =>
     step.run?.includes('node verification/context.mjs'),
   )
