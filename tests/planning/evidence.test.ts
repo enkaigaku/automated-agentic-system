@@ -61,6 +61,10 @@ it('AC-11/18 终局证据按调用去重，重启重放与明确更正', async (
   const length = request.read().events.length
   await request.check()
   expect(request.read().events).toHaveLength(length)
+  provider.patch = () => ({ eventId: acceptedEventId, proof: proof(b, a) })
+  await request.check()
+  expect(request.read()).toMatchObject({ billing: 'settled', settledJpy: 18 })
+  expect(request.read().events).toHaveLength(length)
   provider.patch = () => ({ proof: proof(b, a) })
   await request.check()
   expect(request.read().settledJpy).toBe(18)
@@ -169,4 +173,24 @@ it('AC-06/12 拒绝外来事件时保留脱敏证据，仍可凭原实例核对'
   provider.patch = undefined
   await request.check()
   expect(request.read()).toMatchObject({ result: 'succeeded', settledJpy: 18 })
+})
+
+it('AC-18/19 用量及明细按稳定类别顺序去重，同一事件改量仍须阻断', async () => {
+  const { provider, start } = setup()
+  provider.config.rates.push({ ...provider.config.rates[0], category: 'Z' })
+  const request = start()
+  const eventId = key()
+  provider.patch = () => ({ eventId })
+  const tokens = { category: 'tokens', units: 1000 }
+  const extra = { category: 'Z', units: 200 }
+  provider.events = [{ kind: 'usage', usage: [tokens, extra] }]
+  await request.run()
+  const first = request.read()
+  provider.events = [{ kind: 'usage', usage: [extra, tokens] }]
+  await request.check()
+  expect(request.read()).toEqual(first)
+  expect(first.usage).toEqual([extra, tokens])
+  provider.events = [{ kind: 'usage', usage: [extra, { ...tokens, units: 999 }] }]
+  await request.check()
+  expect(request.read()).toMatchObject({ billing: 'anomaly', settledJpy: 18 })
 })

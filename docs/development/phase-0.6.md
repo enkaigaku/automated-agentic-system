@@ -18,6 +18,6 @@
 
 ## 交给 SPEC-002 的工作
 
-主会话先保全规划分支上的规格草稿。待本阶段合并后，在原分支同步 main，核对路线图与项目宪法，重新运行 `pnpm verify`。按[审查指南](review-workflow.md)检查首个符合条件的 PR 是否在 CI 后独立审查，核对命中规则、提交号与复审历史，确认后移除仅适用于 PR #2 的 bootstrap-review 作业及对应排除条件。
+SPEC-002 已在原分支同步 main。PR #3 的首次 CI 失败后未执行审查。修复后，提交 `d69cd25` 的 [CI](https://github.com/enkaigaku/automated-agentic-system/actions/runs/50621658944) 成功并触发[独立审查和发布](https://github.com/enkaigaku/automated-agentic-system/actions/runs/50621935897)。基准 `c8dc928` 命中 REL-001 至 REL-005，首轮没有旧报告。[报告](https://github.com/enkaigaku/automated-agentic-system/pull/3#issuecomment-7886269884)和提交状态均对应同一 SHA。PR #3 随后移除仅供 PR #2 使用的 bootstrap-review 作业及对应排除条件。后续复审按[审查指南](review-workflow.md)核对旧报告与当前 SHA。
 
 规划实现按已确认的规格补充生成报价、取消、重复计量、旧版本只读和迟到结果的测试。先用受控 Provider 和合成数据验证，真实付费请求另行授权。合并仍由负责人决定。无人值守修复需要单独约定凭证、成本和停止条件，本阶段由当前 Codex 会话处理。

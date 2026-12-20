@@ -17,7 +17,7 @@ import {
   type Capability,
 } from '@research/planning'
 import type { Database } from '../open'
-import { acceptCharge, eventKey } from './charges'
+import { acceptCharge, eventKey, normalizeCharge } from './charges'
 import { planningEvents, planningRequests, planningBindings } from '../schema'
 import { readPlanning, requestRow, updateRequest, cancel, digest, type Store } from './storage'
 import { availability, checkQuote, writePlanning, newVersion, type Operation } from './commands'
@@ -67,7 +67,7 @@ function claim(
 function advance(tx: Store, r: PlanningRequest, s: PlanningSignal, at: string, cap: Capability) {
   const q = r.quote
   if (s.kind === 'usage') {
-    const usage = [...s.usage].sort((a, b) => a.category.localeCompare(b.category))
+    const { usage } = s
     if (r.usage && digest(r.usage) !== digest(usage)) {
       r.billing = 'anomaly'
       return
@@ -147,6 +147,7 @@ function receive(
   // An edited draft no longer contains the original AI result. Compare the
   // receipt of that result, independent of transport retries and manual saves.
   const { requestId, signal } = event
+  normalizeCharge(event)
   const hash = digest([requestId, attemptId, signal, event.proof])
   if (previous) {
     if (previous.digest !== hash) {

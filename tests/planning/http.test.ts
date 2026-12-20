@@ -69,7 +69,7 @@ function setup() {
     expect(check(value), ajv.errorsText(check.errors)).toBe(true)
     return value
   }
-  return { id, base, service, provider, valid, other, send }
+  return { db, id, base, service, provider, valid, other, send }
 }
 it('T016 九个同源操作与 OpenAPI 响应一致，授权重放不重复调用', async () => {
   const { id, service, provider, valid } = setup()
@@ -119,4 +119,20 @@ it('T016 跨源、伪造账单、越权路径、过大或多余正文均拒绝',
     (await send('POST', quote + '/authorize', { ...acceptance, acceptOverrun: false })).status,
   ).toBe(422)
   expect(provider.calls).toBe(0)
+})
+
+it('AC-13 已提交的授权回执无法解析时保留待核对状态，不误报回滚', async () => {
+  const { db, id, service, base, send } = setup()
+  const quote = quoteSchema.parse(
+    service.write(id, crypto.randomUUID(), 'quote', service.read(id).basis),
+  )
+  const path = base + '/quotes/' + quote.quoteId + '/authorize'
+  const key = crypto.randomUUID()
+  const original = requestReceipt.parse(await (await send('POST', path, acceptance, key)).json())
+  db.$client.prepare("UPDATE planning_receipts SET response='{}' WHERE key=?").run(key)
+  const replay = await send('POST', path, acceptance, key)
+  expect(replay.status).toBe(503)
+  expect(await replay.json()).toMatchObject({ code: 'RESULT_UNKNOWN' })
+  expect(service.read(id).requests.map((r) => r.requestId)).toEqual([original.requestId])
+  expect(service.read(id).budget.reservedJpy).toBe(30)
 })

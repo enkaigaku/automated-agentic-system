@@ -15,10 +15,20 @@ export function eventKey(providerId: string, id: string) {
 }
 
 const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
+// Only reorder the decoded copy. Transport order is not a billing fact.
+export function normalizeCharge(event: Envelope) {
+  const byCategory = (a: { category: string }, b: { category: string }) =>
+    order(a.category, b.category)
+  if (event.signal.kind === 'usage') event.signal.usage.sort(byCategory)
+  if (!event.proof) return
+  event.proof.records.sort((a, b) => order(a.callId, b.callId))
+  for (const row of event.proof.records) if (row.kind === 'usage') row.usage.sort(byCategory)
+}
+
 function validate(event: Envelope, r: PlanningRequest, proof: Proof) {
   const { signal } = event
   const rows = proof.records
-  rows.sort((a, b) => order(a.callId, b.callId))
   if (new Set(rows.map((x) => x.callId)).size !== rows.length) throw Error('调用重复')
   const totals = new Map<string, bigint>()
   let amount = 0n
@@ -30,7 +40,6 @@ function validate(event: Envelope, r: PlanningRequest, proof: Proof) {
   for (const row of rows) {
     if (row.kind === 'usage' && signal.kind === 'usage') {
       cost(r.quote, row.usage)
-      row.usage.sort((a, b) => order(a.category, b.category))
       for (const { category, units } of row.usage)
         totals.set(category, (totals.get(category) ?? 0n) + BigInt(units))
     } else if (
