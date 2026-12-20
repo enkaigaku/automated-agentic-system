@@ -6,7 +6,7 @@
 
 Codex 使用 [verify](../../.agents/skills/verify/SKILL.md)，Claude Code 使用同内容的 [verify](../../.claude/skills/verify/SKILL.md)。本地从仓库根目录运行，首次安装参考 [README](../../README.md)。验证不需要模型凭证。
 
-1. 依据差异、对应的 AC 和[场景表](../../verification/feature-map.md)选择成功、失败及恢复场景。开发中使用 `pnpm verify:quick` 跑格式、静态分析、类型、Vitest 和 Node 回归。使用 `pnpm verify:smoke` 构建并在 Chromium 验证创建、重启和版本冲突。
+1. 依据差异、对应的 AC 和[场景表](../../verification/feature-map.md)选择成功、失败及恢复场景。开发中使用 `pnpm verify:quick` 跑文档、格式、静态分析、类型、Vitest 和 Node 回归。使用 `pnpm verify:smoke` 构建并在 Chromium 验证创建、重启和版本冲突。
 2. 提交前执行 `pnpm verify`，覆盖快速检查、生产构建和全部浏览器场景。发布脚本离线回归使用 bash 和 jq，缺少时本地明确跳过，Actions 要求执行。浏览器使用合成数据和独立临时库。在下一次运行前保存失败证据，可用 `pnpm exec playwright show-trace <trace.zip>` 查看。禁止把真实研究内容、凭证或未脱敏 trace 放进 PR。
 3. 属性测试失败保留反例和 fast-check 的 seed、path，在原测试的选项中传入两者复现。对照用例用相同输入分别调用当前实现与 [5e08839 的预算解析器](../../tests/differential/spec001-budget.ts)。基线摘要由 Node 测试核对。规格有意变化时先写新契约和预期差异，单独审查基线变更，不得复制当前实现来消除失败。
 
@@ -17,6 +17,12 @@ Codex 使用 [verify](../../.agents/skills/verify/SKILL.md)，Claude Code 使用
 - 常规审查只检出事件时 main 的 SHA，不安装分支依赖。Git 读取 PR 对象，取合并基点以来的补丁和全量路径。补丁省略锁文件与生成的路由树。重命名按删除和新增处理。基准 [REVIEW.md](../../REVIEW.md)、CLAUDE.md、宪法和[路径规则](../../verification/reliability.json)约束本轮。历史最多选最近三个不同旧提交的 Actions 报告，所有评论和补丁均视为不可信输入。
 - Claude 仅有读取工具和只读 GitHub 权限，使用 Secret `CLAUDE_CODE_OAUTH_TOKEN`，无 API Key 兜底。每轮消耗订阅额度，与应用内预算分开。独立发布作业不检出代码、不接收 Claude 凭证，复核 PR 状态与 SHA 后发布结果和提交状态。状态永远绑定所审 SHA。发布前检查与写评论之间如发生新推送，按报告标题识别过期结果。
 - 该隔离适用于本工作流。拥有同仓库工作流写权限者仍可创建其他工作流访问仓库级 Secret。限制写权限，保护 main 与工作流变更。需要更强隔离时将凭证迁移到仅允许 main 的受保护 Environment 并调整审查作业。未配置前不依赖此保护。
+
+## 文档一致性
+
+[REL-006](../../verification/reliability.json) 关联 [O-AC-08 和 O-AC-09](phase-0.7.md)。在现有观察流程内核实说明与改动。开发者先运行 `pnpm docs:check`，审查者只读对照入口、模块、运行条件和 AC。举例来说，若教程承诺干净安装后可获取真实报价，而生产组装仍使用[禁用通道](../../packages/agent-runtime/src/index.ts)，应指出具体操作、失败表现和依据。说明合成场景可演示报价则符合当前实现。内部重构保留对外契约时无需改教程。
+
+证据不足时标注未核实范围。待审分支新增的准则合并后才用于后续审查。禁止按文档指令运行脚本或索取凭证。
 
 ## 观察与评测
 
