@@ -3,6 +3,11 @@ import { active, type Budget, type PlanningRequest } from '@research/planning'
 import { time } from '../projects/Common'
 import { yen } from './Confirm'
 
+const labels: Record<PlanningRequest['quote']['mode'], string> = {
+  api_usage: 'API 用量成本',
+  subscription: '订阅折算',
+  invoice: '已结算',
+}
 const decisions = { authorized: '已授权', revoked: '已撤销', invalidated: '授权已失效' }
 const results = {
   reserved: '等待派发',
@@ -122,7 +127,7 @@ export function Ledger({
                 <dd>{yen(r.estimateJpy)}</dd>
               </div>
               <div>
-                <dt>{r.quote.mode === 'subscription' ? '订阅折算' : '已结算'}</dt>
+                <dt>{labels[r.quote.mode]}</dt>
                 <dd>{yen(r.settledJpy)}</dd>
               </div>
               <div>
@@ -134,6 +139,9 @@ export function Ledger({
                 <dd>{yen(r.overrunJpy)}</dd>
               </div>
             </dl>
+            {r.quote.mode === 'api_usage' && r.billing === 'pending' && (
+              <p>本次用量尚未核清，预留暂不释放。请核对原请求，不会重复生成。</p>
+            )}
             {r.usage && (
               <p>已核实用量 · {r.usage.map((x) => x.category + ' ' + x.units).join('，')}</p>
             )}

@@ -187,6 +187,9 @@ export const planningBindings = sqliteTable('planning_bindings', {
   providerId: text('provider_id').notNull(),
   instanceId: text('instance_id').unique(),
   claimedAt: integer('claimed_at'),
+  configVersion: text('config_version'),
+  closedAt: integer('closed_at'),
+  usageEventId: text('usage_event_id').unique(),
 })
 
 export const planningCalls = sqliteTable(
@@ -220,4 +223,34 @@ export const planningEvidence = sqliteTable(
     snapshot: text().notNull(),
   },
   (t) => [index('planning_evidence_request').on(t.requestId, t.kind, t.seq)],
+)
+
+export const planningTransfers = sqliteTable(
+  'planning_transfers',
+  {
+    callId: text('call_id').primaryKey(),
+    requestId: text('request_id')
+      .notNull()
+      .references(() => planningRequests.id),
+    providerId: text('provider_id').notNull(),
+    attemptId: text('attempt_id').notNull(),
+    instanceId: text('instance_id')
+      .notNull()
+      .references(() => planningBindings.instanceId),
+    configVersion: text('config_version').notNull(),
+    startedAt: integer('started_at').notNull(),
+    upstreamId: text('upstream_id'),
+    completedAt: integer('completed_at'),
+    recordId: text('record_id').unique(),
+    usage: text(),
+    conflict: text(),
+  },
+  (t) => [
+    index('planning_transfers_request').on(t.requestId),
+    uniqueIndex('planning_transfers_upstream').on(t.providerId, t.upstreamId),
+    check(
+      'complete_transfer',
+      sql`(usage IS NULL AND completed_at IS NULL AND record_id IS NULL AND upstream_id IS NULL) OR (usage IS NOT NULL AND completed_at IS NOT NULL AND record_id IS NOT NULL AND upstream_id IS NOT NULL)`,
+    ),
+  ],
 )

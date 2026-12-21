@@ -1,7 +1,9 @@
+import { apiProfile, units } from '../planning/api-profile'
+import { inputPlan, SyntheticProvider, acceptance } from '../planning/provider'
+import { identity, type Provider } from '../../packages/planning/src'
 import type { Page } from '@playwright/test'
 import { openDatabase, planningService, writeProject } from '../../packages/database/src'
 import { quoteSchema, requestReceipt } from '../../packages/planning/src'
-import { SyntheticProvider, acceptance } from '../planning/provider'
 import { intercept } from './planning-fixtures'
 import { createPlanningWorker } from '../../apps/web/src/server/planning-worker.server'
 import { btn, test, expect, complete } from './fixtures'
@@ -208,4 +210,59 @@ test('规划 · 领取前撤销释放预留，不产生计划', async ({ app, pa
   await expect(page.getByText(/已取消 · 已释放/)).toBeVisible()
   await expect(page.getByText('100 日元', { exact: true })).toBeVisible()
   await expect(page.getByText('还没有研究计划')).toBeVisible()
+})
+
+test('002A API 用量成本与账单分列，拒绝零调用，确认后创建一版', async ({ app, page }) => {
+  const id = await app.seed(complete),
+    db = openDatabase(app.dir)
+  let forwards = 0
+  const provider: Provider = {
+    id: 'test-gateway',
+    capabilities: () => ({ enabled: true, config: apiProfile }),
+    async *generate(t, _, forward, complete) {
+      for (const [x, y] of [
+        [1001, 0],
+        [1005, 2],
+      ]) {
+        const call = crypto.randomUUID()
+        if (!forward(forwards ? 16 : 0, call)) return
+        forwards++
+        complete?.(call, 'msg_' + forwards, units(x, y))
+      }
+      yield await Promise.resolve({
+        ...identity(t),
+        eventId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        signal: { kind: 'result', content: inputPlan },
+      })
+    },
+    inspect() {
+      throw Error('unexpected inspection')
+    },
+  }
+  const worker = createPlanningWorker(db, provider)
+  try {
+    await intercept(page, worker)
+    await visit(page, id)
+    await btn(page, '获取报价').click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('API 用量成本')
+    await expect(dialog).toContainText('61 日元')
+    await btn(page, '拒绝报价').click()
+    await expect(dialog).toHaveCount(0)
+    expect(forwards).toBe(0)
+    await btn(page, '获取报价').click()
+    await dialog.getByRole('checkbox').check()
+    await btn(page, '授权并生成').click()
+    await expect(page.getByText('人口占比如何变化？')).toBeVisible()
+    await page.reload()
+    const ledger = page.locator('.ledger-entry')
+    await expect(ledger).toContainText('API 用量成本31 日元')
+    await expect(ledger).toContainText('实际账单未提供')
+    expect(forwards).toBe(2)
+    expect(worker.read(id).versions).toHaveLength(1)
+  } finally {
+    await worker.close()
+    db.$client.close()
+  }
 })

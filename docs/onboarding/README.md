@@ -1,6 +1,6 @@
 # 第一次接手 ResearchOS
 
-先看[产品愿景](../../specs/product/vision.md)和[路线图末尾的交付进度](../../specs/product/roadmap.md#spec-002-进度)。当前可以在本机管理项目和已有计划。新项目的真实生成通道未开放，研究执行仍在路线图中。术语不清时查[领域词汇](../../specs/product/glossary.md)。
+先看[产品愿景](../../specs/product/vision.md)和[路线图末尾的交付进度](../../specs/product/roadmap.md#spec-002a-进度)。当前可以在本机管理项目和已有计划。[SPEC-002A](../../specs/002-research-planning/002a-api-key/spec.md)已在通过验收的本机环境启用 API Key 规划通道，每次生成仍需确认报价。未配置时默认关闭。先看[合成演练与准入](../../specs/002-research-planning/002a-api-key/quickstart.md)，本地试用无需密钥。研究执行仍在路线图中。术语不清时查[领域词汇](../../specs/product/glossary.md)。
 
 ## 按角色选择路线
 

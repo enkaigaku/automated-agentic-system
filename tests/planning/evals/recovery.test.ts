@@ -4,17 +4,18 @@ import { planningService, writeProject } from '../../../packages/database/src'
 import { quoteSchema, requestReceipt, type BeforeForward } from '../../../packages/planning/src'
 import { tempDatabase, create } from '../../database'
 import { SyntheticProvider, acceptance, billing, bill, inputPlan, profile } from '../provider'
+import { apiProfile, units } from '../api-profile'
 import { plannerCases } from '../fixtures'
 
 const init = { type: 'system', subtype: 'init', tools: ['StructuredOutput'], mcp_servers: [] }
 const result = { kind: 'result' as const, content: inputPlan }
 const now = Date.UTC(2026, 11, 1)
-function setup(prepare: IsolatedChannel['prepare']) {
+function setup(prepare: IsolatedChannel['prepare'], api = false) {
   const { db, open } = tempDatabase()
   const c = create()
   const id = writeProject(db, { ...c, body: { ...c.body, budgetInput: '100' } }).projectId
   const upstream = new SyntheticProvider()
-  upstream.config = billing('JPY', String(plannerCases.E5.limit))
+  upstream.config = api ? apiProfile : billing('JPY', String(plannerCases.E5.limit))
   const local = createLocalProvider({
     id: upstream.id,
     capabilities: () => upstream.capabilities(),
@@ -147,3 +148,38 @@ it.each([
   expect(queries).toBe(1)
   expect(view().requests).toHaveLength(1)
 })
+
+it.each(['sdk-estimate', 'sdk-budget', 'denied'])(
+  '002A E3/E5 API %s 阻断生成，按实际用量结算',
+  async (scenario) => {
+    const { service, id, authorize, view } = setup(
+      ({ forward, complete }) => ({
+        async *query() {
+          yield await Promise.resolve(init)
+          const call = crypto.randomUUID()
+          if (!forward(0, call)) return
+          complete?.(call, 'msg_e5', units(100, 3))
+          if (scenario === 'denied')
+            yield { type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read' }] } }
+          yield {
+            type: 'result',
+            subtype: scenario === 'sdk-budget' ? 'error_max_budget_usd' : 'success',
+            is_error: false,
+            total_cost_usd: 0.5,
+            structured_output: inputPlan,
+          }
+        },
+        close() {},
+      }),
+      true,
+    )
+    const { requestId } = authorize(true)
+    await service.run(id, requestId)
+    expect(service.request(id, requestId)).toMatchObject({
+      result: scenario === 'denied' ? 'failed' : 'stopped',
+      settledJpy: 2,
+      heldJpy: 0,
+    })
+    expect(view().versions).toHaveLength(0)
+  },
+)

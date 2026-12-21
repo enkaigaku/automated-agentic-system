@@ -1,11 +1,13 @@
+import { isolatedChannel } from './launcher'
 import { z } from 'zod'
 import schema from '../../../specs/002-research-planning/contracts/plan-content.schema.json'
-import { sdkOptions } from './claude'
+import { sdkOptions, usdLimit } from './claude'
 import {
   PlanningError,
   identity,
   configSchema,
   type BeforeForward,
+  type TransferReceipt,
   type Ticket,
   type Capability,
   contentSchema,
@@ -58,7 +60,12 @@ export interface IsolatedChannel {
   readonly id: string
   capabilities(): Capability
   prepare(
-    context: ReturnType<typeof identity> & { forward: BeforeForward; signal: AbortSignal },
+    context: ReturnType<typeof identity> & {
+      forward: BeforeForward
+      signal: AbortSignal
+      complete?: TransferReceipt
+      quote: Quote
+    },
   ): Instance
   inspect: Provider['inspect']
 }
@@ -106,7 +113,7 @@ export function createLocalProvider(channel?: IsolatedChannel): Provider {
       if (ticket.providerId !== channel.id) disabled()
       return channel.inspect(ticket, signal)
     },
-    async *generate(ticket: Ticket, signal, check) {
+    async *generate(ticket: Ticket, signal, check, complete) {
       const event = (value: PlanningSignal) => ({
         ...identity(ticket),
         signal: value,
@@ -138,14 +145,14 @@ export function createLocalProvider(channel?: IsolatedChannel): Provider {
         instance?.close()
         instance = undefined
       }
-      function forward(estimate: number | null) {
+      function forward(estimate: number | null, callId?: string) {
         if (blocked || finished || controller.signal.aborted || signal.aborted) return false
-        if (!check(estimate)) {
+        if (!check(estimate, callId)) {
           blocked = true
           controller.abort()
           return false
         }
-        sent = true
+        if (q.mode !== 'api_usage' || callId !== undefined) sent = true
         return true
       }
       signal.addEventListener('abort', close, { once: true })
@@ -156,7 +163,13 @@ export function createLocalProvider(channel?: IsolatedChannel): Provider {
           denied = true
           return deny()
         }
-        instance = channel.prepare({ ...identity(ticket), forward, signal: controller.signal })
+        instance = channel.prepare({
+          ...identity(ticket),
+          quote: q,
+          complete,
+          forward,
+          signal: controller.signal,
+        })
         let initialized = false
         for await (const raw of instance.query({ prompt: plannerPrompt(q.input), options })) {
           if (signal.aborted || blocked || denied) break
@@ -177,7 +190,15 @@ export function createLocalProvider(channel?: IsolatedChannel): Provider {
           }
           if (message.data.type === 'result') {
             finished = true
-            const result = decodeResult(raw)
+            let result = decodeResult(raw)
+            if (q.mode === 'api_usage' && result.kind === 'result') {
+              const estimate = z
+                .object({ total_cost_usd: z.number().nonnegative().optional() })
+                .safeParse(raw)
+              if (!estimate.success) result = { kind: 'stop', reason: 'MONITOR_LOST' }
+              else if ((estimate.data.total_cost_usd ?? 0) >= usdLimit(q.softLimitJpy, q.jpyPerUsd))
+                result = { kind: 'stop', reason: 'SDK_BUDGET' }
+            }
             if (!sent || !initialized || controller.signal.aborted) {
               denied = true
               break
@@ -193,7 +214,12 @@ export function createLocalProvider(channel?: IsolatedChannel): Provider {
         signal.removeEventListener('abort', close)
         close()
       }
-      if (signal.aborted || blocked) return
+      if (signal.aborted) return
+      if (blocked && q.mode === 'api_usage') {
+        yield event({ kind: 'failed', reason: sent ? 'INTERRUPTED' : 'NOT_SENT' })
+        return
+      }
+      if (blocked) return
       yield event(
         !sent
           ? { kind: 'failed', reason: 'NOT_SENT' }
@@ -206,3 +232,7 @@ export function createLocalProvider(channel?: IsolatedChannel): Provider {
 }
 
 export const localProvider = createLocalProvider()
+
+export function configuredProvider(path = process.env.RESEARCH_OS_PLANNER_CONFIG) {
+  return createLocalProvider(isolatedChannel(path))
+}

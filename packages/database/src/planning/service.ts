@@ -4,6 +4,8 @@ import {
   PlanningError,
   active,
   settle,
+  settlementBasis,
+  type TransferReceipt,
   cost,
   invoiceCost,
   stopReason,
@@ -17,6 +19,7 @@ import {
   type Capability,
 } from '@research/planning'
 import type { Database } from '../open'
+import { reserveTransfer, finishTransfer, seal, checkTransfers, finalUsage } from './transfers'
 import { acceptCharge, eventKey, normalizeCharge } from './charges'
 import { planningEvents, planningRequests, planningBindings } from '../schema'
 import { readPlanning, requestRow, updateRequest, cancel, digest, type Store } from './storage'
@@ -74,7 +77,7 @@ function advance(tx: Store, r: PlanningRequest, s: PlanningSignal, at: string, c
     }
     const amount = cost(q, usage)
     r.usage = usage
-    if (q.mode === 'subscription') settle(r, amount)
+    if (settlementBasis[q.mode] === 'usage') settle(r, amount)
     if (r.result === 'dispatching' && amount >= q.softLimitJpy)
       advance(tx, r, { kind: 'progress', estimateJpy: amount }, at, cap)
     return
@@ -88,7 +91,8 @@ function advance(tx: Store, r: PlanningRequest, s: PlanningSignal, at: string, c
       return
     }
     r.invoice = s.invoice
-    if (q.mode === 'invoice') settle(r, invoiceCost(s.invoice.amount, q.fxJpyPerUnit))
+    if (settlementBasis[q.mode] === 'invoice')
+      settle(r, invoiceCost(s.invoice.amount, q.fxJpyPerUnit))
     return
   }
   if (!active(r.result)) return
@@ -123,6 +127,16 @@ function advance(tx: Store, r: PlanningRequest, s: PlanningSignal, at: string, c
   }
 }
 
+function normalizedProof(tx: Store, ticket: Ticket) {
+  const event = finalUsage(tx, ticket)
+  if (event) {
+    const decoded = decodeEvent(event)
+    normalizeCharge(decoded)
+    return decoded.proof
+  }
+  return undefined
+}
+
 function receive(
   tx: Store,
   ticket: Ticket,
@@ -155,6 +169,15 @@ function receive(
       updateRequest(tx, r, at, 'conflict')
     }
     return r
+  }
+  if (r.quote.mode === 'api_usage') {
+    checkTransfers(tx, ticket, event)
+    if (
+      signal.kind === 'usage' &&
+      !r.usage &&
+      digest(event.proof) !== digest(normalizedProof(tx, ticket))
+    )
+      throw Error('用量不符')
   }
   const original =
     signal.kind === 'result'
@@ -267,7 +290,22 @@ export function planningService(db: Database, provider: Provider, clock = Date.n
       stop = () => resolve('closing')
       shutdown?.addEventListener('abort', stop, { once: true })
     })
-    function forward(estimate: number | null) {
+    const api = ticket.quote.mode === 'api_usage'
+    function collect(tx: Store) {
+      const e = finalUsage(tx, ticket)
+      if (e) receive(tx, ticket, e, capability(), clock(), true)
+    }
+    const complete: TransferReceipt = (callId, upstreamId, usage) => {
+      if (!api) throw Error('计价方式不符')
+      atomic((tx) => {
+        if (!finishTransfer(tx, ticket, callId, upstreamId, usage, clock())) {
+          const { request } = requestRow(tx, ticket.quote.projectId, ticket.requestId)
+          request.billing = 'anomaly'
+          updateRequest(tx, request, new Date(clock()).toISOString(), 'conflict')
+        } else collect(tx)
+      })
+    }
+    function forward(estimate: number | null, callId?: string) {
       if (controller.signal.aborted || shutdown?.aborted) return false
       try {
         const state = atomic((tx) => {
@@ -285,7 +323,7 @@ export function planningService(db: Database, provider: Provider, clock = Date.n
             allowed && estimate !== null
               ? { kind: 'progress', estimateJpy: estimate }
               : { kind: 'stop', reason: 'MONITOR_LOST' }
-          return receive(
+          const progress = receive(
             tx,
             ticket,
             {
@@ -297,6 +335,14 @@ export function planningService(db: Database, provider: Provider, clock = Date.n
             cap,
             now,
           )
+          if (
+            api &&
+            callId !== undefined &&
+            progress.result === 'dispatching' &&
+            !reserveTransfer(tx, ticket, callId, now)
+          )
+            return null
+          return progress
         })
         return state?.result === 'dispatching' && !state.stop
       } catch {
@@ -307,7 +353,7 @@ export function planningService(db: Database, provider: Provider, clock = Date.n
     async function drain() {
       const stream = inspect
         ? provider.inspect(ticket, controller.signal)
-        : provider.generate(ticket, controller.signal, forward)
+        : provider.generate(ticket, controller.signal, forward, api ? complete : undefined)
       for await (const raw of stream) {
         if (controller.signal.aborted) break
         let r: PlanningRequest
@@ -350,6 +396,34 @@ export function planningService(db: Database, provider: Provider, clock = Date.n
     } finally {
       shutdown?.removeEventListener('abort', stop)
       clearTimeout(timer)
+      if (api)
+        atomic((tx) => {
+          const state = requestRow(tx, ticket.quote.projectId, ticket.requestId).request
+          if (
+            !inspect ||
+            state.result !== 'dispatching' ||
+            (claimedAt != null && clock() >= claimedAt + timeoutMs)
+          ) {
+            seal(tx, ticket, clock())
+            collect(tx)
+            // No late result can be published once a stop was recorded.
+            if (state.stop && state.result === 'unknown') {
+              const now = clock()
+              receive(
+                tx,
+                ticket,
+                {
+                  ...identity(ticket),
+                  eventId: randomUUID(),
+                  occurredAt: new Date(now).toISOString(),
+                  signal: { kind: 'failed', reason: 'INTERRUPTED' },
+                },
+                capability(),
+                now,
+              )
+            }
+          }
+        })
       const r = requestRow(db, ticket.quote.projectId, ticket.requestId).request
       // Another process may still own a live query. An empty lookup does not
       // imply disconnect until the original execution window is over.

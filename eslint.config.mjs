@@ -12,6 +12,10 @@ const modelSdk = {
   regex: '^(@anthropic-ai/|@openai/|openai(?:/|$))',
   message: '通过 Runtime Provider 调用模型，SDK 只在 Agent Runtime 内使用。',
 }
+const subprocess = {
+  regex: '^(?:node:)?child_process$',
+  message: '隔离子进程只能由 Agent Runtime 启动。',
+}
 const runtime = {
   regex: '^(?:@research/agent-runtime)(?:/|$)|(?:^|/)agent-runtime(?:/|$)',
   message: '仅服务端可接入 Agent Runtime。',
@@ -86,16 +90,16 @@ export default defineConfig(
   {
     files: ['apps/*/src/**/*', 'packages/*/src/**/*'],
     ignores: ['packages/agent-runtime/**'],
-    rules: boundaries(modelSdk),
+    rules: boundaries(modelSdk, subprocess),
   },
   {
     files: ['apps/web/src/**/*'],
     ignores: ['apps/web/src/server/**', 'apps/web/src/routes/api/**', 'apps/web/src/server.ts'],
-    rules: boundaries(modelSdk, database, runtime),
+    rules: boundaries(modelSdk, subprocess, database, runtime),
   },
   {
     files: ['packages/{projects,planning}/src/**/*'],
-    rules: boundaries(modelSdk, database, framework, runtime),
+    rules: boundaries(modelSdk, subprocess, database, framework, runtime),
   },
   {
     files: ['packages/agent-runtime/src/**/*'],
@@ -103,7 +107,7 @@ export default defineConfig(
   },
   {
     files: ['packages/database/src/**/*'],
-    rules: boundaries(modelSdk, runtime),
+    rules: boundaries(modelSdk, subprocess, runtime),
   },
   prettier,
 )

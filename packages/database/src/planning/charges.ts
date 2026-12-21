@@ -1,6 +1,7 @@
 import { and, eq, desc } from 'drizzle-orm'
 import {
   proofSchema,
+  settlementBasis,
   cost,
   invoiceCost,
   type Envelope,
@@ -122,7 +123,7 @@ export function acceptCharge(tx: Store, r: PlanningRequest, event: Envelope, ins
     )
       throw Error('更正关系不匹配')
     status = 'correction'
-    if ((kind === 'usage') === (r.quote.mode === 'subscription')) {
+    if (kind === settlementBasis[r.quote.mode]) {
       r.heldJpy = r.quote.softLimitJpy
       r.settledJpy = null
       r.overrunJpy = null
