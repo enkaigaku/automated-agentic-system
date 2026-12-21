@@ -4,7 +4,12 @@ import { join } from 'node:path'
 import { loadConfig } from '../../packages/agent-runtime/src/config'
 import { createGateway, type Transport } from '../../packages/agent-runtime/src/gateway'
 import { meter } from '../../packages/agent-runtime/src/metering'
-import { tempDatabase } from '../database'
+import { createLocalProvider } from '../../packages/agent-runtime/src'
+import { isolatedChannel } from '../../packages/agent-runtime/src/launcher'
+import { planningService, writeProject } from '../../packages/database/src'
+import { quoteSchema, requestReceipt } from '../../packages/planning/src'
+import { create, tempDatabase } from '../database'
+import { acceptance } from './provider'
 import { apiProfile, units } from './api-profile'
 
 const secret = 'synthetic-only-marker'
@@ -238,4 +243,71 @@ it('002A 5.5 只移除 SDK 环境块，拒绝任意系统指令和过大请求',
   expect(sent).toHaveLength(1)
   expect(sent[0]).toMatchObject({ messages: input.messages, service_tier: 'standard_only' })
   expect(JSON.stringify(sent)).not.toContain('Environment')
+})
+
+it('002A AC-05/07 上游 429 缺少终局，重启核对保留预留且不重发', async () => {
+  const { db, open } = tempDatabase()
+  const { projectId: id } = writeProject(db, create())
+  const key = () => crypto.randomUUID()
+  let attempts = 0
+  const provider = createLocalProvider({
+    ...isolatedChannel(),
+    capabilities: () => ({ enabled: true, config: apiProfile }),
+    prepare({ quote, forward, complete, signal }) {
+      if (!complete) throw Error('缺少计量回调')
+      const send = () => {
+        attempts++
+        return new Response(secret, { status: 429 })
+      }
+      const gateway = createGateway(quote, forward, complete, () => {}, send, signal, 'test')
+      return {
+        async *query() {
+          yield { type: 'system', subtype: 'init', tools: ['StructuredOutput'] }
+          await gateway(body)
+        },
+        close() {},
+      }
+    },
+  })
+  const app = planningService(db, provider)
+  const q = quoteSchema.parse(app.write(id, key(), 'quote', app.read(id).basis))
+  const { requestId } = requestReceipt.parse(
+    app.write(id, key(), 'authorize', acceptance, q.quoteId),
+  )
+  await app.run(id, requestId)
+  const original = app.request(id, requestId)
+  expect(original).toMatchObject({
+    result: 'stopped',
+    reason: 'MONITOR_LOST',
+    billing: 'pending',
+    usage: null,
+    heldJpy: 61,
+    settledJpy: null,
+    overrunJpy: null,
+  })
+  db.$client.close()
+  const reopened = planningService(open(), provider)
+  expect(reopened.pending(true)).toEqual([{ projectId: id, requestId, dispatch: false }])
+  await reopened.inspect(id, requestId)
+  reopened.write(id, key(), 'reconcile', undefined, requestId)
+  await reopened.inspect(id, requestId)
+  expect(reopened.request(id, requestId)).toEqual(original)
+  const view = reopened.read(id)
+  expect(view.budget).toMatchObject({ reservedJpy: 61, settledJpy: 0, availableJpy: 4939 })
+  expect(view.versions).toHaveLength(0)
+  expect(JSON.stringify(view)).not.toContain(secret)
+  const next = quoteSchema.parse(reopened.write(id, key(), 'quote', view.basis))
+  expect(() => reopened.write(id, key(), 'authorize', acceptance, next.quoteId)).toThrow(
+    '请先核对原请求',
+  )
+  expect(attempts).toBe(1)
+})
+
+it('002A AC-05/08 非流式终局触及软上限，保留用量且拒绝下一次转发', async () => {
+  const usage = { ...raw, input_tokens: 4001 }
+  const a = sample(() => Response.json({ ...response, usage }))
+  await expect(a.g(body)).rejects.toThrow()
+  await expect(a.g(body)).rejects.toThrow()
+  expect(a.attempts).toHaveLength(1)
+  expect(a.receipts).toEqual([[a.attempts[0], response.id, units(4001, 3)]])
 })
