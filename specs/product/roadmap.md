@@ -21,7 +21,8 @@ SPEC-002 合并后，通过[入门路线](../../docs/onboarding/README.md)串联
 | v0.1 / [001 项目管理](../001-project-management/spec.md) | Phase 0 | 创建、保存、重开和归档研究项目 | MVP-01，校验输入、预算与持久化 |
 | v0.2 / [002 研究规划](../002-research-planning/spec.md) | 001 | 授权规划费用，生成、编辑、确认研究计划 | MVP-02，Claude Agent SDK 结构化输出、版本授权与规划费用 |
 | v0.2 / [002A 真实规划通道](../002-research-planning/002a-api-key/spec.md) | 002 离线流程 | 配置 Anthropic API Key 后，在通过准入的通道逐次授权，生成并核对计划费用 | MVP-02，密钥隔离、转发控制、可核实用量、断线恢复与真实评测 |
-| v0.3 / 003 研究执行 | 002、002A | 通过本地运行时按计划搜索、阅读和保存资料，查看进度并取消 | MVP-03，Agent Loop、工具权限、检查点、AC-03、AC-06 |
+| 工程 / [002B 跨平台开发](../002b-cross-platform/spec.md) | 002A | 统一开发容器、独立 Mock 与受控凭证导入 | 双架构、主机向导、离线额度演练与准入拒绝 |
+| v0.3 / 003 研究执行 | 002、002A、002B | 通过本地运行时按计划搜索、阅读和保存资料，查看进度并取消 | MVP-03，Agent Loop、工具权限、检查点、AC-03、AC-06 |
 | v0.4 / 004 证据管理 | 003 | 从证据回到原文，识别重复采集和转载 | MVP-04，Hooks 事件关联、AC-04、AC-05 |
 | v0.5 / 005 事实核查 | 004 | 逐条查看主张的支持材料、冲突与缺口 | MVP-05，核查子 Agent 识别不可比数据 |
 | v0.6 / 006 报告生成 | 005 | 阅读带引用的报告，核对事实和推断，查看未解问题 | MVP-06，受限上下文下保留引用，完整复验 AC-01 至 AC-06 |
@@ -55,3 +56,7 @@ SPEC-002 合并后，通过[入门路线](../../docs/onboarding/README.md)串联
 ## SPEC-002A 进度
 
 [真实规划通道](../002-research-planning/002a-api-key/spec.md)完成结算澄清及[实施前分析](../002-research-planning/002a-api-key/analysis.md)。产品通道只采用 Anthropic API Key，按可核实的完整用量与锁定价格抵扣预算，实际账单单列。原有 PR 审查方式保持不变。[T001 至 T011 离线实施与验收](../002-research-planning/002a-api-key/quickstart.md)已接入生产构建。[T012](../002-research-planning/002a-api-key/t012.md) 已完成 Sonnet 5.5 适配，E1 和 E2 各通过一次真实质量评测。[E5 真实停止评测](../002-research-planning/002a-api-key/t012.md#e5-真实停止评测)通过。2026-12-21，负责人通过[正式配置验收](../002-research-planning/002a-api-key/t012.md#正式配置验收)，本机启用 Sonnet 5.5，单次软上限 100 日元。每次生成单独授权，未配置的部署默认关闭。
+
+## SPEC-002B 进度
+
+[跨平台开发](../002b-cross-platform/spec.md)已接入容器、模拟模式和私有配置向导。[验收记录](../002b-cross-platform/quickstart.md)区分主机工具、原生隔离与真实账号准入。

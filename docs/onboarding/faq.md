@@ -1,5 +1,7 @@
 # 新成员常见问题
 
+如果项目切换模式后消失，先对照[数据目录与容器卷](platforms.md)。Mock 使用独立库。Dev Container 不能运行 Live，隔离失败时不要放宽容器权限。
+
 ## 安装或测试无法启动
 
 - 锁文件或版本不符时，对照 [.node-version](../../.node-version)、[package.json](../../package.json) 和[安装步骤](getting-started.md)。在仓库根目录使用锁定安装。遇到 better-sqlite3 原生模块加载失败，先核对 Node ABI 与系统架构。没有预编译包时需要 Python、make 和 C++ 编译工具链。按项目[构建许可](../../pnpm-workspace.yaml)在正确环境重新安装。

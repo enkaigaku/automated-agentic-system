@@ -48,3 +48,69 @@ jobs:
           path: |
             test-results/**/trace.zip
             test-results/**/*.png
+
+  host-tools:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: node --test verification/platform.test.mjs
+
+  linux-dev:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - run: pnpm install --frozen-lockfile
+      - name: Build and exercise the development container
+        run: |
+          export DEV_UID="$(id -u)"
+          docker compose config -q
+          docker compose up -d --build
+          docker compose exec -T dev sh -ec 'test "$(id -u)" != 0 && pnpm install --frozen-lockfile && pnpm run setup mock'
+          docker compose exec -T -d dev pnpm dev
+          curl --retry 15 --retry-delay 2 --retry-all-errors --max-time 20 -fsS http://127.0.0.1:3000/projects >/dev/null
+          node scripts/smoke.mjs
+          docker compose up -d --force-recreate
+          docker compose exec -T dev test -s /home/node/.research-os-dev/mock/projects.sqlite
+          docker compose exec -T dev pnpm build
+          cli=apps/web/.output/server/planner/claude
+          test -x "$cli"
+          file "$cli" | grep -F "$(uname -m | sed s/x86_64/x86-64/)"
+      - name: Remove disposable container and volumes
+        if: always()
+        run: docker compose down -v
+      - name: Check the packaged CLI on the host with synthetic responses
+        run: |
+          if ! command -v bwrap; then
+            sudo apt-get update
+            sudo apt-get install -y bubblewrap
+          fi
+          if bwrap --unshare-all --ro-bind /usr /usr --symlink usr/lib lib --symlink usr/lib64 lib64 /usr/bin/true; then
+            pnpm sdk:probe
+            export RESEARCH_REQUIRE_ISOLATION=yes
+          else
+            echo '::warning::User namespaces unavailable. Only denial can be checked here.'
+          fi
+          RESEARCH_TEST_BUNDLE="$PWD/apps/web/.output/server/planner" pnpm exec vitest run tests/planning/isolated.test.ts

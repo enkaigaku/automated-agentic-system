@@ -2,6 +2,8 @@
 
 [源码地图](module-map.md)列出实现位置。下面的箭头表示业务顺序，无需启动模型即可在[验证场景表](../../verification/feature-map.md)找到对应测试。
 
+[开发模式](../onboarding/platforms.md)下，Mock 的规划授权与核对使用相同的 HTTP 接口，事务只访问独立库，生成由固定样例完成，不经过真实网关。
+
 ## 保存项目时丢失回执
 
 ```mermaid

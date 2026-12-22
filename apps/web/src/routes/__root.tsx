@@ -39,7 +39,9 @@ function Shell({ children }: { children: ReactNode }) {
             </Link>
             <div className="local">
               <Database size={16} />
-              本地工作区
+              {__RESEARCH_DEV__ && import.meta.env.VITE_RESEARCH_OS_MODE === 'mock'
+                ? '模拟工作区 · 不外发、不计费'
+                : '本地工作区'}
             </div>
           </div>
         </header>

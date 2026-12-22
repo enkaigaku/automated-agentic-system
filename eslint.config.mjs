@@ -109,5 +109,12 @@ export default defineConfig(
     files: ['packages/database/src/**/*'],
     rules: boundaries(modelSdk, subprocess, runtime),
   },
+  {
+    files: ['packages/agent-runtime/src/mock.ts'],
+    rules: boundaries(database, framework, modelSdk, subprocess, {
+      regex: '^(?:node:|[.])',
+      message: '模拟通道只依赖规划契约。',
+    }),
+  },
   prettier,
 )

@@ -8,3 +8,8 @@ playwright-report/
 *.tsbuildinfo
 .env
 *.sqlite*
+
+# Personal planner credentials and local overrides
+anthropic.key
+planner.json
+.env.*

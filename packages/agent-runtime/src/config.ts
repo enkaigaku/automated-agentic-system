@@ -18,6 +18,7 @@ const settings = z.strictObject({
   approval: z.enum(['isolated-evaluation', 'validated']),
   sdk: z.literal('0.3.352'),
   keyFile: z.string(),
+  arch: z.enum(['x64', 'arm64']).optional(),
   profile: configSchema,
 })
 function privateFile(path: string) {
@@ -61,6 +62,11 @@ export function loadConfig(path: string | undefined, isolated: () => boolean, ev
         blocked = '本机配置仅限隔离评测，尚未通过真实生成验收。'
         throw Error()
       }
+      // Legacy approvals only covered Linux x64. Never import them onto ARM.
+      if (setup.approval === 'validated' && (setup.arch ?? 'x64') !== process.arch) {
+        blocked = '配置对应其他 CPU 架构，请在本机重新验收。'
+        throw Error()
+      }
       const p = setup.profile
       if (
         p.mode !== 'api_usage' ||
@@ -79,7 +85,14 @@ export function loadConfig(path: string | undefined, isolated: () => boolean, ev
       if (!isolated()) throw Error()
       // A public revision changes on key rotation without storing any key material.
       const configVersion = createHmac('sha256', key)
-        .update(JSON.stringify([setup.approval, setup.sdk, p]))
+        .update(
+          JSON.stringify([
+            setup.approval,
+            setup.sdk,
+            p,
+            ...(process.arch === 'x64' ? [] : [process.arch]),
+          ]),
+        )
         .digest('hex')
         .slice(0, 24)
       config = { enabled: true, config: { ...p, configVersion } }

@@ -9,10 +9,12 @@
 | 开发中快速反馈 | `pnpm verify:quick` 检查文档、格式、零警告 ESLint、类型、Vitest 和 Node 回归 |
 | 项目创建与冲突冒烟 | `pnpm verify:smoke` 先构建再跑 AC-01、AC-10 |
 | 只看规划交互 | 先 `pnpm build` 再 `pnpm exec playwright test planning`，使用受控替身 |
-| API 用量和隔离 | `pnpm exec vitest run tests/planning` 验证许可、转发、恢复与更正。Linux x64 下另跑 `pnpm sdk:probe` 和[生产产物强制隔离测试](../../specs/002-research-planning/002a-api-key/quickstart.md)。缺少隔离时只验证拒绝，不计入准入证据 |
+| API 用量和隔离 | `pnpm exec vitest run tests/planning` 验证许可、转发、恢复与更正。Linux x64 或 arm64 下另跑 `pnpm sdk:probe` 和[生产产物强制隔离测试](../../specs/002-research-planning/002a-api-key/quickstart.md)。缺少隔离时只验证拒绝，不计入准入证据 |
 | 提交前完整验收 | `pnpm verify` 顺序运行快速检查、生产构建、全部浏览器场景。与 [CI](../../.github/workflows/ci.yml) 共用脚本 |
 
 ## 证据与复测
+
+[跨平台矩阵](../../specs/002b-cross-platform/quickstart.md)另外在 Mac 和 Windows 运行无密钥向导检查，在 Linux 双架构构建和启动 Compose 服务。
 
 按[场景表](../../verification/feature-map.md)选成功、失败和恢复对照。对比 [SPEC-001](../../specs/001-project-management/quickstart.md) 与 [SPEC-002](../../specs/002-research-planning/quickstart.md) 各自的期望。失败时先保存输入、seed、path 或浏览器 trace，再按[审查流程](review-workflow.md)定向复现。写入修复后重跑原场景与完整验收，记录跳过项。只在有授权的隔离环境中另行验证真实通道。
 

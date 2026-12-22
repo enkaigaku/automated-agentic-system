@@ -30,9 +30,9 @@ RESEARCH_REQUIRE_ISOLATION=yes RESEARCH_TEST_BUNDLE="$PWD/apps/web/.output/serve
 
 ## 部署与停用
 
-1. 运行 `pnpm build` 后应同时部署整个 `apps/web/.output`。保留 `server/drizzle` 与 `server/planner` 内的 SDK、CLI、Zod、启动文件和执行权限。安装与运行主机使用兼容的 Linux x64 环境。通过 `pnpm start` 启动本机服务。未配置时无需 Bubblewrap。
+1. 运行 `pnpm build` 后应同时部署整个 `apps/web/.output`。保留 `server/drizzle` 与 `server/planner` 内的 SDK、CLI、Zod、启动文件和执行权限。自 [002B](../../002b-cross-platform/spec.md) 起，安装与运行主机使用相同架构的 Linux x64 或 arm64。ARM64 不依赖 /usr/lib64。通过 `pnpm start` 启动本机服务。未配置时无需 Bubblewrap。
 2. 服务端变量 `RESEARCH_OS_PLANNER_CONFIG` 仅保存 JSON 配置的绝对路径。配置与单行密钥分别放在工作区外、服务用户独占的目录中，文件归该用户所有，权限 0600，禁用符号链接。禁止把密钥写入仓库、命令行、公开环境变量、报价来源、截图或日志。宿主只向固定的 Anthropic Messages HTTPS 地址添加密钥，禁止重定向。
-3. [配置解析器](../../../packages/agent-runtime/src/config.ts)接受四个字段。下例仅供检查结构，采用[合成费率](../../../tests/planning/api-profile.ts)，不可用于真实计费。测试专用的 `isolated-evaluation` 要求显式注入评测传输，正常启动仍拒绝生成。自动化测试只注入模拟上游。独立真实评测须逐次授权。正式服务使用通过验收的配置及内置 Anthropic 传输，每次生成仍需在用户确认后派发。只有负责人在 T012 验收特定模型、账号、费率及运行环境后才可将相应私有配置声明为 `validated`。这是部署方声明，服务无法自动判断真实评测是否已通过。
+3. [配置解析器](../../../packages/agent-runtime/src/config.ts)接受下列四个字段和 002B 新增的 arch。正式配置应填写 x64 或 arm64，省略时只允许原 x64 环境。下例仅供检查结构，采用[合成费率](../../../tests/planning/api-profile.ts)，不可用于真实计费。测试专用的 `isolated-evaluation` 要求显式注入评测传输，正常启动仍拒绝生成。自动化测试只注入模拟上游。独立真实评测须逐次授权。正式服务使用通过验收的配置及内置 Anthropic 传输，每次生成仍需在用户确认后派发。只有负责人在 T012 验收特定模型、账号、费率及运行环境后才可将相应私有配置声明为 `validated`。这是部署方声明，服务无法自动判断真实评测是否已通过。
 
 ```json
 {

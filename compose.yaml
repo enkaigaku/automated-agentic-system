@@ -1,0 +1,32 @@
+services:
+  dev:
+    build:
+      context: .devcontainer
+      args:
+        DEV_UID: ${DEV_UID:-1000}
+    init: true
+    user: node
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      RESEARCH_OS_CONTAINER: '1'
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - .:/workspaces/research-os
+      - home:/home/node
+      - root-deps:/workspaces/research-os/node_modules
+      - web-deps:/workspaces/research-os/apps/web/node_modules
+      - runtime-deps:/workspaces/research-os/packages/agent-runtime/node_modules
+      - database-deps:/workspaces/research-os/packages/database/node_modules
+      - planning-deps:/workspaces/research-os/packages/planning/node_modules
+      - projects-deps:/workspaces/research-os/packages/projects/node_modules
+volumes:
+  home:
+  root-deps:
+  web-deps:
+  runtime-deps:
+  database-deps:
+  planning-deps:
+  projects-deps:

@@ -3,7 +3,7 @@
   "type": "module",
   "name": "@research/web",
   "scripts": {
-    "dev": "vite dev --host 127.0.0.1",
+    "dev": "vite dev",
     "build": "vite build && node scripts/copy-migrations.mjs",
     "start": "NITRO_HOST=127.0.0.1 node .output/server/index.mjs"
   },

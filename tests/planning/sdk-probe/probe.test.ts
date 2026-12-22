@@ -14,7 +14,7 @@ it('T013 单独网络命名空间可用时运行 SDK，隔离不可用时禁止�
     expect(result.stderr).toMatch(/bwrap:|needs Linux x64|spawnSync bwrap ENOENT/)
     expect(localProvider.capabilities().enabled).toBe(false)
     console.warn(
-      'T013 未启动 SDK，隔离环境不可用。请在支持 Bubblewrap 的 Linux x64 上单独运行 pnpm sdk:probe。',
+      'T013 未启动 SDK，隔离环境不可用。请在支持 Bubblewrap 的 Linux x64 或 arm64 上单独运行 pnpm sdk:probe。',
     )
     return
   }

@@ -10,6 +10,10 @@
 | [packages/database](../../packages/database/) | [打开与迁移](../../packages/database/src/open.ts)、[项目写入](../../packages/database/src/write-project.ts)、[规划服务](../../packages/database/src/planning/service.ts)和[计费](../../packages/database/src/planning/charges.ts)维护 SQLite 事实与回执 | [原子写入](../../packages/database/src/write-project.test.ts)、[用量证据](../../tests/planning/evidence.test.ts)、[重启恢复](../../tests/planning/restart.test.ts) |
 | [packages/agent-runtime](../../packages/agent-runtime/) | [本地 Provider](../../packages/agent-runtime/src/index.ts)处理生成与停止，[Claude 适配](../../packages/agent-runtime/src/claude.ts)隔离 SDK 选项。不能自行授权或写账 | [合成通道](../../tests/planning/local.test.ts)、[运行时](../../tests/planning/runtime.test.ts) |
 
+## 开发入口
+
+[容器](../../compose.yaml)与[向导](../../scripts/development.mjs)统一环境。开发时[数据库入口](../../apps/web/src/server/database.server.ts)选择独立模拟目录，规划组装选择[模拟 Provider](../../packages/agent-runtime/src/mock.ts)。[凭证导入](../../scripts/provision.mjs)在独立 Linux 宿主运行。参阅[验收](../../specs/002b-cross-platform/quickstart.md)。
+
 ## 规划出口与记账
 
 [配置](../../packages/agent-runtime/src/config.ts)在宿主读取密钥。[启动器](../../packages/agent-runtime/src/launcher.ts)只向[隔离进程](../../packages/agent-runtime/src/runner.mjs)传递规划输入及执行选项。[打包脚本](../../apps/web/scripts/copy-migrations.mjs)把运行文件放进服务端产物。应用源码只有运行时可启动子进程。

@@ -1,0 +1,10 @@
+{
+  "name": "ResearchOS",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "dev",
+  "workspaceFolder": "/workspaces/research-os",
+  "remoteUser": "node",
+  "updateRemoteUserUID": false,
+  "postCreateCommand": "pnpm install --frozen-lockfile",
+  "shutdownAction": "stopCompose"
+}

@@ -17,7 +17,9 @@ function sandbox(bundle?: string) {
   const sdk = realpathSync(
     built ? join(staged, 'sdk') : join(modules, '@anthropic-ai/claude-agent-sdk'),
   )
-  const cli = built ? join(staged, 'claude') : join(sdk, '../claude-agent-sdk-linux-x64/claude')
+  const cli = built
+    ? join(staged, 'claude')
+    : join(sdk, '../claude-agent-sdk-linux-' + process.arch + '/claude')
   const bind = (path: string, dest: string) => ['--ro-bind', realpathSync(path), dest]
   return [
     '--unshare-all',
@@ -25,13 +27,11 @@ function sandbox(bundle?: string) {
     '--new-session',
     '--clearenv',
     ...bind('/usr/lib', '/usr/lib'),
-    ...bind('/usr/lib64', '/usr/lib64'),
+    ...(process.arch === 'x64' ? bind('/usr/lib64', '/usr/lib64') : []),
     '--symlink',
     'usr/lib',
     'lib',
-    '--symlink',
-    'usr/lib64',
-    'lib64',
+    ...(process.arch === 'x64' ? ['--symlink', 'usr/lib64', 'lib64'] : []),
     '--proc',
     '/proc',
     '--dev',
@@ -72,7 +72,7 @@ export function isolatedChannel(
   const settings = loadConfig(
     path,
     () => {
-      if (process.platform !== 'linux' || process.arch !== 'x64') return false
+      if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch)) return false
       args = sandbox(bundle)
       return (
         spawnSync(executable, [...args, 'check'], { env, stdio: 'ignore', timeout: 8000 })
