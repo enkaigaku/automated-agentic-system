@@ -401,7 +401,9 @@ export function PlanningPage({ initial }: { initial: Snapshot }) {
                     ? '请在版本历史中查看已有记录。'
                     : o.versions.length
                       ? '研究资料已更改，原计划只读。请重新获取报价并授权。'
-                      : '获取报价后可核对外发内容和预算。只有明确授权后才会生成研究问题和任务。'}
+                      : !o.availability.enabled
+                        ? '模型通道暂不可用。请按页面提示检查服务端配置，恢复后再获取报价。'
+                        : '获取报价后可核对外发内容和预算。只有明确授权后才会生成研究问题和任务。'}
                 </p>
               </div>
             </section>

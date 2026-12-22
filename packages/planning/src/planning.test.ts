@@ -66,3 +66,23 @@ it('AC-23 未确认风险不能授权，恰好达到或越过阈值均停止', (
   ).toBe(false)
   expect([45, 60, 67].map((n) => stopReason(60, n))).toEqual([null, 'SOFT_LIMIT', 'SOFT_LIMIT'])
 })
+
+it('002A AC-08 两次转发按分类合计再换汇，不逐次向上取整', () => {
+  const price = {
+    fxJpyPerUnit: '150',
+    rates: ['input', 'output'].map((category, i) => ({
+      category,
+      unitPrice: i ? '200' : '100',
+      unitSize: 1000000,
+      quotedUnits: i ? 5 : 4000,
+    })),
+  }
+  const usage = (x: number, y: number) => [
+    { category: 'input', units: x },
+    { category: 'output', units: y },
+  ]
+  expect(cost(price)).toBe(61)
+  expect(cost(price, usage(1001, 0)) + cost(price, usage(1005, 2))).toBe(32)
+  expect(cost(price, usage(2006, 2))).toBe(31)
+  expect(() => cost({ ...price, fxJpyPerUnit: '99999999999999999999999' })).toThrow()
+})

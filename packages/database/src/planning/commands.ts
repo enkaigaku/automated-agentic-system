@@ -214,7 +214,13 @@ function apply(
     tx.insert(planningQuotes)
       .values({ id: quote.quoteId, projectId: id, state: 'open', snapshot: JSON.stringify(quote) })
       .run()
-    tx.insert(planningBindings).values({ quoteId: quote.quoteId, providerId }).run()
+    tx.insert(planningBindings)
+      .values({
+        quoteId: quote.quoteId,
+        providerId,
+        configVersion: quote.mode === 'api_usage' ? quote.configVersion : null,
+      })
+      .run()
     return quote
   }
   const row = tx

@@ -9,6 +9,7 @@
 | 开发中快速反馈 | `pnpm verify:quick` 检查文档、格式、零警告 ESLint、类型、Vitest 和 Node 回归 |
 | 项目创建与冲突冒烟 | `pnpm verify:smoke` 先构建再跑 AC-01、AC-10 |
 | 只看规划交互 | 先 `pnpm build` 再 `pnpm exec playwright test planning`，使用受控替身 |
+| API 用量和隔离 | `pnpm exec vitest run tests/planning` 验证许可、转发、恢复与更正。Linux x64 下另跑 `pnpm sdk:probe` 和[生产产物强制隔离测试](../../specs/002-research-planning/002a-api-key/quickstart.md)。缺少隔离时只验证拒绝，不计入准入证据 |
 | 提交前完整验收 | `pnpm verify` 顺序运行快速检查、生产构建、全部浏览器场景。与 [CI](../../.github/workflows/ci.yml) 共用脚本 |
 
 ## 证据与复测

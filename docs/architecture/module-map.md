@@ -10,6 +10,12 @@
 | [packages/database](../../packages/database/) | [打开与迁移](../../packages/database/src/open.ts)、[项目写入](../../packages/database/src/write-project.ts)、[规划服务](../../packages/database/src/planning/service.ts)和[计费](../../packages/database/src/planning/charges.ts)维护 SQLite 事实与回执 | [原子写入](../../packages/database/src/write-project.test.ts)、[用量证据](../../tests/planning/evidence.test.ts)、[重启恢复](../../tests/planning/restart.test.ts) |
 | [packages/agent-runtime](../../packages/agent-runtime/) | [本地 Provider](../../packages/agent-runtime/src/index.ts)处理生成与停止，[Claude 适配](../../packages/agent-runtime/src/claude.ts)隔离 SDK 选项。不能自行授权或写账 | [合成通道](../../tests/planning/local.test.ts)、[运行时](../../tests/planning/runtime.test.ts) |
 
+## 规划出口与记账
+
+[配置](../../packages/agent-runtime/src/config.ts)在宿主读取密钥。[启动器](../../packages/agent-runtime/src/launcher.ts)只向[隔离进程](../../packages/agent-runtime/src/runner.mjs)传递规划输入及执行选项。[打包脚本](../../apps/web/scripts/copy-migrations.mjs)把运行文件放进服务端产物。应用源码只有运行时可启动子进程。
+
+[受控出口](../../packages/agent-runtime/src/gateway.ts)校验请求并调用[计量解析](../../packages/agent-runtime/src/metering.ts)。[转发记录](../../packages/database/src/planning/transfers.ts)由规划服务写入。对照[隔离测试](../../tests/planning/isolated.test.ts)、[计量测试](../../tests/planning/gateway.test.ts)与[封存及恢复](../../tests/planning/transfers.test.ts)。
+
 ## 按问题定位
 
 - 保存后页面为何仍提示核对？从[项目提交状态](../../apps/web/src/features/projects/submission.ts)到[请求处理](../../apps/web/src/server/project-http.server.ts)，比对[项目 OpenAPI](../../specs/001-project-management/contracts/projects.openapi.yaml)。

@@ -3,6 +3,13 @@ import type { Plan, Quote, Budget } from '@research/planning'
 import { Inputs, Questions } from './History'
 import { time } from '../projects/Common'
 
+const modeText: Record<Quote['mode'], string> = {
+  api_usage:
+    'Anthropic API 按量付费。按完整用量和本次锁定单价、汇率结算 API 用量成本，实际账单单列。',
+  subscription: '按订阅用量折算，实际账单单列',
+  invoice: '按最终账单计费',
+}
+
 export function yen(value: number | null) {
   return value === null ? '未提供' : value.toLocaleString('en-US') + ' 日元'
 }
@@ -121,8 +128,7 @@ export function Preview({
         <strong>{yen(q.softLimitJpy)}</strong>
       </div>
       <p>
-        {q.mode === 'invoice' ? '按最终账单计费' : '按订阅用量折算，实际账单单列'} · 报价有效至{' '}
-        {time(q.expiresAt)}
+        {modeText[q.mode]} · 报价有效至 {time(q.expiresAt)}
       </p>
       <ul>
         {q.rates.map((r) => (

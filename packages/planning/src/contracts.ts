@@ -106,7 +106,7 @@ const rate = z.strictObject({
 export const profileSchema = z.strictObject({
   model: text,
   configVersion: text,
-  mode: z.enum(['invoice', 'subscription']),
+  mode: z.enum(['invoice', 'subscription', 'api_usage']),
   currency,
   rates: z.array(rate).min(1),
   rateSource: text,
@@ -117,6 +117,33 @@ export const profileSchema = z.strictObject({
 })
 
 export type Profile = z.infer<typeof profileSchema>
+
+export const apiCategories = [
+  'input',
+  'output',
+  'cache_read',
+  'cache_write_5m',
+  'cache_write_1h',
+] as const
+
+export const settlementBasis = {
+  invoice: 'invoice',
+  subscription: 'usage',
+  api_usage: 'usage',
+} as const satisfies Record<Profile['mode'], 'invoice' | 'usage'>
+
+export function validProfile(p: Profile) {
+  const names = new Set(p.rates.map((r) => r.category))
+  return (
+    names.size === p.rates.length &&
+    (p.mode !== 'api_usage' ||
+      (p.currency === 'USD' &&
+        p.jpyPerUsd === p.fxJpyPerUnit &&
+        names.size === apiCategories.length &&
+        apiCategories.every((k) => names.has(k)) &&
+        p.rates.every((r) => /[1-9]/.test(r.unitPrice))))
+  )
+}
 
 export const quoteSchema = profileSchema
   .extend({
@@ -132,9 +159,7 @@ export const quoteSchema = profileSchema
     riskNotice: z.literal(riskNotice),
   })
   .refine(
-    (q) =>
-      Date.parse(q.createdAt) < Date.parse(q.expiresAt) &&
-      new Set(q.rates.map((r) => r.category)).size === q.rates.length,
+    (q) => Date.parse(q.createdAt) < Date.parse(q.expiresAt) && validProfile(q),
     '报价时限或计价类别无效',
   )
 

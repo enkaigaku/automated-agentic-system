@@ -12,7 +12,7 @@
 
 ## Phase 0.7 · 新成员入职与知识维护
 
-SPEC-002 合并后，通过[入门路线](../../docs/onboarding/README.md)串联产品、架构、首次贡献与验证。工作项和演练证据见 [Phase 0.7](../../docs/development/phase-0.7.md)。后续规格在同一 PR 维护受影响的指南。下一个产品规格为 SPEC-003。
+SPEC-002 合并后，通过[入门路线](../../docs/onboarding/README.md)串联产品、架构、首次贡献与验证。工作项和演练证据见 [Phase 0.7](../../docs/development/phase-0.7.md)。后续规格在同一 PR 维护受影响的指南。在进入 SPEC-003 前先用 SPEC-002A 补齐 v0.2 的真实规划通道。
 
 ## 产品交付顺序
 
@@ -20,7 +20,8 @@ SPEC-002 合并后，通过[入门路线](../../docs/onboarding/README.md)串联
 | --- | --- | --- | --- |
 | v0.1 / [001 项目管理](../001-project-management/spec.md) | Phase 0 | 创建、保存、重开和归档研究项目 | MVP-01，校验输入、预算与持久化 |
 | v0.2 / [002 研究规划](../002-research-planning/spec.md) | 001 | 授权规划费用，生成、编辑、确认研究计划 | MVP-02，Claude Agent SDK 结构化输出、版本授权与规划费用 |
-| v0.3 / 003 研究执行 | 002 | 通过本地运行时按计划搜索、阅读和保存资料，查看进度并取消 | MVP-03，Agent Loop、工具权限、检查点、AC-03、AC-06 |
+| v0.2 / [002A 真实规划通道](../002-research-planning/002a-api-key/spec.md) | 002 离线流程 | 配置 Anthropic API Key 后，在通过准入的通道逐次授权，生成并核对计划费用 | MVP-02，密钥隔离、转发控制、可核实用量、断线恢复与真实评测 |
+| v0.3 / 003 研究执行 | 002、002A | 通过本地运行时按计划搜索、阅读和保存资料，查看进度并取消 | MVP-03，Agent Loop、工具权限、检查点、AC-03、AC-06 |
 | v0.4 / 004 证据管理 | 003 | 从证据回到原文，识别重复采集和转载 | MVP-04，Hooks 事件关联、AC-04、AC-05 |
 | v0.5 / 005 事实核查 | 004 | 逐条查看主张的支持材料、冲突与缺口 | MVP-05，核查子 Agent 识别不可比数据 |
 | v0.6 / 006 报告生成 | 005 | 阅读带引用的报告，核对事实和推断，查看未解问题 | MVP-06，受限上下文下保留引用，完整复验 AC-01 至 AC-06 |
@@ -50,3 +51,7 @@ SPEC-002 合并后，通过[入门路线](../../docs/onboarding/README.md)串联
 2026-12-18，完成[技术设计](../002-research-planning/plan.md)、[任务拆分](../002-research-planning/tasks.md)和[一致性审查](../002-research-planning/analysis.md)。尚未进入 Implement。同日按方案 B 修订单次规划预算，达到软上限即请求中止，保留在途超额记录。真实模型的认证、停止信号与结算能力仍须独立验证。
 
 2026-12-20，同步 Phase 0.6 后进入 Implement。已在受控替身和临时数据库中验证报价、撤销、计划修订与确认、迟到结果和重复计量。已完成多调用费用归属与更正、离线恢复调度和六组隔离 SDK 探针。已接入九个同源接口和规划页面，支持逐次授权、费用核对、编辑确认和版本对照。已完成 AC-01 至 AC-24 的离线回归和 E1 至 E5 的合成样例评测，见[任务进度](../002-research-planning/tasks.md)和[验证记录](../002-research-planning/quickstart.md)。真实通道的出口控制、权威计费凭据与真实模型质量仍需独立验证。真实付费生成未启用，v0.2 尚未完整上线。
+
+## SPEC-002A 进度
+
+[真实规划通道](../002-research-planning/002a-api-key/spec.md)完成结算澄清及[实施前分析](../002-research-planning/002a-api-key/analysis.md)。产品通道只采用 Anthropic API Key，按可核实的完整用量与锁定价格抵扣预算，实际账单单列。原有 PR 审查方式保持不变。[T001 至 T011 离线实施与验收](../002-research-planning/002a-api-key/quickstart.md)已接入生产构建。[T012](../002-research-planning/002a-api-key/t012.md) 已完成 Sonnet 5.5 适配，E1 和 E2 各通过一次真实质量评测。[E5 真实停止评测](../002-research-planning/002a-api-key/t012.md#e5-真实停止评测)通过。2026-12-21，负责人通过[正式配置验收](../002-research-planning/002a-api-key/t012.md#正式配置验收)，本机启用 Sonnet 5.5，单次软上限 100 日元。每次生成单独授权，未配置的部署默认关闭。

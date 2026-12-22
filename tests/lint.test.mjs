@@ -106,3 +106,20 @@ test('规划领域不能使用数据库、运行时、SDK 或 UI，运行时不�
   )
   assert.deepEqual(await rules(server, "import '@research/agent-runtime'"), [])
 })
+
+test('仅运行时负责启动隔离子进程，页面、领域、Web 组装和数据库均不能绕过', async () => {
+  for (const file of [
+    component,
+    domain,
+    server,
+    'packages/planning/src/index.ts',
+    'packages/database/src/open.ts',
+  ]) {
+    assert.ok((await rules(file, "import 'node:child_process'")).includes('no-restricted-imports'))
+    assert.ok((await rules(file, "void import('child_process')")).includes('no-restricted-syntax'))
+  }
+  assert.deepEqual(
+    await rules('packages/agent-runtime/src/launcher.ts', "import 'node:child_process'"),
+    [],
+  )
+})

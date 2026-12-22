@@ -47,3 +47,14 @@
 | O-AC-04 至 07 | 从时序与模块地图追到 SPEC-001 AC-06，按交接模板回填 | 能定位源码、测试、未决风险和授权范围 |
 | O-AC-08、09 | `pnpm docs:check` 和 `node --test verification/docs.test.mjs verification/review.test.mjs` | 坏链、过期命令、漏列包可定位，正常样例通过，审查依据来自受信任提交 |
 | O-AC-10 | 在干净副本运行[首次贡献](../docs/onboarding/first-contribution.md)后执行 `pnpm verify` | 故意写错的期望失败，修正后新增一例通过，完整验收无回归 |
+
+# SPEC-002A 验证路径
+
+[真实规划通道规格](../specs/002-research-planning/002a-api-key/spec.md)的[复现命令与准入记录](../specs/002-research-planning/002a-api-key/quickstart.md)。以下路径相对于 `tests/planning/`，与 SPEC-002 一起运行。
+
+| 场景 | 操作 | 必须看到 |
+| --- | --- | --- |
+| AC-01 至 03 | `gateway.test.ts`、`http.test.ts`、`../e2e/planning.spec.ts` 使用假密钥和受控上游，分别模拟缺项、认证拒绝、报价过期和用户拒绝 | 无凭证泄漏、无订阅回退，未授权时零调用 |
+| AC-04 至 06 | `isolated.test.ts`、`gateway.test.ts`、`evals/recovery.test.ts` 重放授权，注入有效计划、异常输出、监控失联和超额 | 一次规划，停止后零新增转发，输出与费用分开核验。强制隔离时按 [E5](../specs/002-research-planning/002a-api-key/t012.md#e5-停止机制准入评估) 检查首次中止、在途终局和重启后预留 |
+| AC-07、08 | `migration.test.ts`、`transfers.test.ts` 断线后重启，分批补充并重放计量与账单 | 只查原请求，用量不全保留 61 日元。完整后抵扣 31，迟到账单及重复送达不重复扣减 |
+| AC-09 | [T012 单次配置与实际进度](../specs/002-research-planning/002a-api-key/t012.md)，对照 [Agent 评测集合](../specs/002-research-planning/agent.md#评测集合-v1) | 默认离线。单独授权后的联网结果另列，不以合成样例宣称真实可用 |

@@ -5,11 +5,13 @@ import {
   profileSchema,
   stopCode,
   usageSchema,
+  validProfile,
   type Quote,
 } from './contracts'
 
 export const configSchema = profileSchema
   .extend({ validUntil: z.iso.datetime() })
+  .refine(validProfile)
   .refine((p) =>
     p.currency === 'JPY' ? /^1(\.0+)?$/.test(p.fxJpyPerUnit) : p.fxJpyPerUnit === p.jpyPerUsd,
   )
@@ -101,12 +103,23 @@ export function identity(t: Ticket) {
   }
 }
 
-export type BeforeForward = (estimateJpy: number | null) => boolean
+export type BeforeForward = (estimateJpy: number | null, callId?: string) => boolean
+
+export type TransferReceipt = (
+  callId: string,
+  upstreamId: string,
+  usage: z.infer<typeof usageSchema>,
+) => void
 
 export interface Provider {
   readonly id: string
   capabilities(): Capability
-  generate(ticket: Ticket, signal: AbortSignal, forward: BeforeForward): AsyncIterable<unknown>
+  generate(
+    ticket: Ticket,
+    signal: AbortSignal,
+    forward: BeforeForward,
+    complete?: TransferReceipt,
+  ): AsyncIterable<unknown>
   inspect(ticket: Ticket, signal: AbortSignal): AsyncIterable<unknown>
 }
 

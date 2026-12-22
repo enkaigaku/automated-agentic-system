@@ -6,6 +6,8 @@ import { planningService, writeProject } from '../../packages/database/src'
 import { quoteSchema, requestReceipt, overviewSchema } from '../../packages/planning/src'
 import { planningResponse } from '../../apps/web/src/server/planning-http.server'
 import content from '../../specs/002-research-planning/contracts/plan-content.schema.json'
+import { configuredProvider } from '../../packages/agent-runtime/src'
+import { apiProfile } from './api-profile'
 import { SyntheticProvider, acceptance, inputPlan } from './provider'
 import { tempDatabase, create } from '../database'
 
@@ -135,4 +137,23 @@ it('AC-13 已提交的授权回执无法解析时保留待核对状态，不误�
   expect(await replay.json()).toMatchObject({ code: 'RESULT_UNKNOWN' })
   expect(service.read(id).requests.map((r) => r.requestId)).toEqual([original.requestId])
   expect(service.read(id).budget.reservedJpy).toBe(30)
+})
+
+it('002A AC-01/03 直接请求报价也检查配置，禁用原因不回显路径', async () => {
+  const { valid, provider, send, service, base, id } = setup()
+  const path = '/invalid/synthetic-secret-marker'
+  const disabled = configuredProvider(path)
+  provider.capabilities = () => disabled.capabilities()
+  const overview = overviewSchema.parse(await valid('GET', '', 200))
+  expect(overview.availability.enabled).toBe(false)
+  expect(JSON.stringify(overview)).not.toContain(path)
+  const rejected = await send('POST', base + '/quotes', overview.basis)
+  expect(rejected.status).toBe(503)
+  expect(await rejected.json()).toMatchObject({ code: 'PROVIDER_UNAVAILABLE' })
+  provider.capabilities = () => ({ enabled: true, config: apiProfile })
+  const q = quoteSchema.parse(await valid('POST', '/quotes', 201, overview.basis))
+  expect(q).toMatchObject({ mode: 'api_usage', softLimitJpy: 61 })
+  await valid('POST', '/quotes/' + q.quoteId + '/decline', 200)
+  expect(provider.calls).toBe(0)
+  expect(service.read(id).budget.reservedJpy).toBe(0)
 })

@@ -81,6 +81,8 @@ export function sdkInstance(
             ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + port,
             CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
             DISABLE_AUTOUPDATER: '1',
+            ENABLE_TOOL_SEARCH: 'false',
+            CLAUDE_CODE_MAX_OUTPUT_TOKENS: '32000',
           },
         },
       })

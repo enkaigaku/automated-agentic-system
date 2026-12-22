@@ -1,3 +1,4 @@
+import { apiProfile } from './api-profile'
 import { readFileSync } from 'node:fs'
 import { it, expect } from 'vitest'
 import { Ajv2020 } from 'ajv/dist/2020.js'
@@ -62,4 +63,24 @@ it('OpenAPI 3.1 报价、授权、计划、概览与回执对应数据库结果'
     overviewSchema.safeParse({ ...overview, budget: { ...overview.budget, settledJpy: 0 } })
       .success,
   ).toBe(false)
+})
+
+it('002A AC-01/03/08 报价独立模式、锁定美元费率和完整分类', () => {
+  const { db } = tempDatabase()
+  const { projectId: id } = writeProject(db, create())
+  const provider = new SyntheticProvider()
+  provider.config = structuredClone(apiProfile)
+  const app = planningService(db, provider, () => Date.UTC(2026, 11, 1))
+  const q = quoteSchema.parse(app.write(id, crypto.randomUUID(), 'quote', app.read(id).basis))
+  valid('Quote', q)
+  expect(q).toMatchObject({ mode: 'api_usage', softLimitJpy: 61 })
+  for (const change of [
+    { mode: 'unknown' },
+    { currency: 'JPY' },
+    { jpyPerUsd: '100' },
+    { rates: q.rates.slice(1) },
+    { rates: q.rates.map((r) => ({ ...r, unitPrice: '0' })) },
+    { rates: [...q.rates, q.rates[0]] },
+  ])
+    expect(quoteSchema.safeParse({ ...q, ...change }).success).toBe(false)
 })
