@@ -71,7 +71,16 @@ test('V-AC-03 select trusted checks once for both sides of renames and deleted f
 
 test('V-AC-03 keep Claude out of CI and require a successful, linked same-repo PR', () => {
   const ci = parse(read('.github/workflows/ci.yml'))
-  assert.deepEqual(Object.keys(ci.jobs), ['verify'])
+  assert.deepEqual(Object.keys(ci.jobs), ['verify', 'host-tools', 'linux-dev'])
+  assert.deepEqual(ci.jobs['host-tools'].strategy.matrix.os, ['macos-latest', 'windows-latest'])
+  assert.deepEqual(ci.jobs['linux-dev'].strategy.matrix.os, ['ubuntu-24.04', 'ubuntu-24.04-arm'])
+  for (const job of Object.values(ci.jobs)) {
+    assert.equal(job.permissions, undefined)
+    assert.equal(job['continue-on-error'], undefined)
+    assert.doesNotMatch(JSON.stringify(job), /secrets(?:\.|\[)|claude-code-action/)
+    const checkout = job.steps.find((step) => step.uses?.startsWith('actions/checkout@'))
+    assert.equal(checkout.with['persist-credentials'], false)
+  }
   assert.deepEqual(ci.permissions, { contents: 'read' })
   assert.doesNotMatch(JSON.stringify(ci), /CLAUDE_CODE_OAUTH_TOKEN|bootstrap-review/)
   const guard = workflow.jobs.review.if

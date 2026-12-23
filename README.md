@@ -15,6 +15,10 @@ ResearchOS 在本机管理研究项目与研究计划。填写项目名称和研
 | 如何修改和验证 | [贡献指南](CONTRIBUTING.md) · [SDD](docs/development/sdd-workflow.md) · [测试](docs/development/testing.md) · [AI 协作](docs/development/ai-collaboration.md) |
 | 如何处理故障或交接数据 | [常见问题](docs/onboarding/faq.md) · [升级与回退](#升级与回退) |
 
+## 跨平台开发
+
+Mac、Windows WSL2 与 Linux 从[Dev Container 和 Compose 指南](docs/onboarding/platforms.md)开始。开发环境默认 Offline。安装依赖后运行 `pnpm run setup mock`、`pnpm dev` 即可在独立模拟库演练规划。回到常规开发时运行 `pnpm run setup offline` 并重启。真实通道仅由独立 Linux 生产入口加载。
+
 ## 本地启动
 
 使用 Node.js 24 和 pnpm 11。首次安装需要获取依赖，包括与本机匹配的 better-sqlite3 原生模块。
@@ -24,7 +28,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-打开终端输出的本机地址，进入 `/projects`。运行生产版本时依次执行 `pnpm build` 和 `pnpm start`。服务仅监听 `127.0.0.1`，开发和生产服务分开启动。
+打开终端输出的本机地址，进入 `/projects`。运行生产版本时依次执行 `pnpm build` 和 `pnpm start`。原生服务仅监听 `127.0.0.1`，Compose 仅向宿主回环地址发布端口，开发和生产服务分开启动。
 
 项目保存在 `~/.research-os/projects.sqlite`。可在启动前设置环境变量 `RESEARCH_OS_DATA_DIR` 指向其他绝对目录。首次启动会自动迁移。使用同一个目录即可在重启后继续研究。
 

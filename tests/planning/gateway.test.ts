@@ -24,6 +24,7 @@ it('002A AC-01/02/03 无配置、隔离失败、缺失凭证、轮换与停用',
         profile: apiProfile,
         keyFile: file,
         approval: 'validated',
+        arch: process.arch,
         sdk: '0.3.352',
         ...patch,
       }),
@@ -38,6 +39,11 @@ it('002A AC-01/02/03 无配置、隔离失败、缺失凭证、轮换与停用',
   expect(get(false).capabilities().enabled).toBe(false)
   write({ approval: 'isolated-evaluation' })
   expect(get().capabilities().enabled).toBe(false)
+  write()
+  write({ arch: process.arch === 'arm64' ? 'x64' : 'arm64' })
+  expect(get().capabilities().enabled).toBe(false)
+  write({ arch: undefined })
+  expect(get().capabilities().enabled).toBe(process.arch === 'x64')
   write()
   const first = get()
   const original = first.capabilities()

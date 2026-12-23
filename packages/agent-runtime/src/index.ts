@@ -16,6 +16,8 @@ import {
   type Quote,
 } from '@research/planning'
 
+export { mockProvider } from './mock'
+
 export const unavailableReason =
   '尚无已验证的模型通道。可查看历史和编辑当前计划，无法发起新的生成。'
 

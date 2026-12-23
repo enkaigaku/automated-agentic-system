@@ -20,6 +20,7 @@ pnpm docs:check
 ## 启动与重启
 
 ```sh
+pnpm run setup offline
 export RESEARCH_OS_DATA_DIR="$(mktemp -d)"
 echo "$RESEARCH_OS_DATA_DIR"
 pnpm dev

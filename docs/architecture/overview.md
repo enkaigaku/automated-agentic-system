@@ -18,6 +18,8 @@ flowchart TD
   end
   Client -->|HTTP| HTTP
   DB -->|Drizzle 与 better-sqlite3| Store[(本地 SQLite)]
+  Worker -->|仅开发时选择 Mock| Mock[固定模拟结果与用量]
+  DB -->|Mock 模式| MockDB[(独立模拟库)]
   Runtime --> Child[Bubblewrap 内的 SDK 和回环服务]
   Child -->|管道，临时令牌仅在隔离区| Gateway[宿主转发与计量]
   Gateway -->|逐笔许可与终局回调| DB

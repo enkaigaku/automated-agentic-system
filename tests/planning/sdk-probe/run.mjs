@@ -2,13 +2,13 @@ import { spawnSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { join } from 'node:path'
 
-if (process.arch !== 'x64' || process.platform !== 'linux') {
-  console.error('SDK probe needs Linux x64 and Bubblewrap.')
+if (!['x64', 'arm64'].includes(process.arch) || process.platform !== 'linux') {
+  console.error('SDK probe needs Linux x64 or arm64 and Bubblewrap.')
   process.exit(1)
 }
 const runtime = join(import.meta.dirname, '../../../packages/agent-runtime/node_modules')
 const sdk = realpathSync(join(runtime, '@anthropic-ai/claude-agent-sdk'))
-const cli = realpathSync(join(sdk, '../claude-agent-sdk-linux-x64/claude'))
+const cli = realpathSync(join(sdk, '../claude-agent-sdk-linux-' + process.arch + '/claude'))
 const bind = (src, dst) => ['--ro-bind', src, dst]
 const args = [
   '--unshare-all',
@@ -16,13 +16,11 @@ const args = [
   '--new-session',
   '--clearenv',
   ...bind('/usr/lib', '/usr/lib'),
-  ...bind('/usr/lib64', '/usr/lib64'),
+  ...(process.arch === 'x64' ? bind('/usr/lib64', '/usr/lib64') : []),
   '--symlink',
   'usr/lib',
   'lib',
-  '--symlink',
-  'usr/lib64',
-  'lib64',
+  ...(process.arch === 'x64' ? ['--symlink', 'usr/lib64', 'lib64'] : []),
   '--proc',
   '/proc',
   '--dev',

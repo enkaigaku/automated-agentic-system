@@ -123,3 +123,11 @@ test('仅运行时负责启动隔离子进程，页面、领域、Web 组装和�
     [],
   )
 })
+
+test('002B 模拟通道不得导入 SDK、网关或进程', async () => {
+  const file = 'packages/agent-runtime/src/mock.ts'
+  for (const source of ['@anthropic-ai/claude-agent-sdk', './gateway', 'node:child_process']) {
+    assert.ok((await rules(file, "import '" + source + "'")).includes('no-restricted-imports'))
+  }
+  assert.deepEqual(await rules(file, "import '@research/planning'"), [])
+})

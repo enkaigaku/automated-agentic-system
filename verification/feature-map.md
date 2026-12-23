@@ -58,3 +58,7 @@
 | AC-04 至 06 | `isolated.test.ts`、`gateway.test.ts`、`evals/recovery.test.ts` 重放授权，注入有效计划、异常输出、监控失联和超额 | 一次规划，停止后零新增转发，输出与费用分开核验。强制隔离时按 [E5](../specs/002-research-planning/002a-api-key/t012.md#e5-停止机制准入评估) 检查首次中止、在途终局和重启后预留 |
 | AC-07、08 | `migration.test.ts`、`transfers.test.ts` 断线后重启，分批补充并重放计量与账单 | 只查原请求，用量不全保留 61 日元。完整后抵扣 31，迟到账单及重复送达不重复扣减 |
 | AC-09 | [T012 单次配置与实际进度](../specs/002-research-planning/002a-api-key/t012.md)，对照 [Agent 评测集合](../specs/002-research-planning/agent.md#评测集合-v1) | 默认离线。单独授权后的联网结果另列，不以合成样例宣称真实可用 |
+
+## SPEC-002B 开发入口
+
+[AC-01 至 AC-06](../specs/002b-cross-platform/quickstart.md)使用独立容器与临时主目录。[向导](platform.test.mjs)覆盖切换、权限、禁止降级。[模拟用例](../tests/planning/mock.test.ts)和[HTTP 演练](../scripts/smoke.mjs)检查风险确认、v1、结算和核对。生产构建仍需在支持隔离的宿主验证。

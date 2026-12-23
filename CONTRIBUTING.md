@@ -1,6 +1,6 @@
 # 参与 ResearchOS 开发
 
-初次访问请先完成[独立环境练习](docs/onboarding/getting-started.md)。只想了解产品的成员可以从[入门路线](docs/onboarding/README.md)选择案例。
+跨平台开发先看[环境与配置](docs/onboarding/platforms.md)，使用临时库练习前切回 Offline。初次访问请先完成[独立环境练习](docs/onboarding/getting-started.md)。只想了解产品的成员可以从[入门路线](docs/onboarding/README.md)选择案例。
 
 ## 开始一项变更
 
