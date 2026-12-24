@@ -1,42 +1,31 @@
+import { searchLearn } from './learn'
+import { boundedText } from './public-response'
 import { sessionCache } from './sessions'
 import { z } from 'zod'
-import { toolSchema, type ResearchProvider } from '@research/planning'
+import { sourceSchema, toolSchema, type ResearchProvider } from '@research/planning'
 
+const page = z.object({ title: z.string(), pageid: z.int().positive(), extract: z.string() })
 const reply = z.object({
   query: z
     .object({
-      pages: z
-        .array(z.object({ title: z.string(), pageid: z.int().positive(), extract: z.string() }))
-        .max(3),
+      pages: z.array(z.unknown()).max(3),
     })
     .optional(),
   error: z.never().optional(),
 })
 
 export async function readPublic(response: Response) {
-  if (!response.ok || !response.body) throw Error()
-  const reader = response.body.getReader()
-  let value = '',
-    total = 0
-  const decoder = new TextDecoder('utf-8', { fatal: true })
-  try {
-    while (true) {
-      const next = await reader.read()
-      if (next.done) break
-      total += next.value.length
-      if (total > 524288) throw Error()
-      value += decoder.decode(next.value, { stream: true })
-    }
-    return JSON.parse(value + decoder.decode()) as unknown
-  } finally {
-    await reader.cancel()
-  }
+  return JSON.parse(await boundedText(response)) as unknown
 }
 
 export const localResearch: ResearchProvider = {
   price: 0,
   sessions: sessionCache(),
-  async search(tool, query, sources, signal) {
+  async search(tool, query, sources, signal, allowed) {
+    if (tool === 'learn') {
+      if (!allowed) throw Error()
+      return searchLearn(query, signal, allowed)
+    }
     toolSchema.parse(tool)
     if (tool === 'local') {
       const terms = query
@@ -70,13 +59,20 @@ export const localResearch: ResearchProvider = {
       },
     })
     const answer = reply.parse(await readPublic(response))
-    return (answer.query?.pages ?? [])
-      .filter((p) => p.extract.trim())
-      .map((p) => ({
+    const pages = answer.query?.pages ?? []
+    const accepted = pages.flatMap((raw) => {
+      const item = page.safeParse(raw)
+      if (!item.success) return []
+      const p = item.data
+      const source = sourceSchema.safeParse({
         title: p.title,
         url: base + '/?curid=' + p.pageid,
         locator: '词条导语',
         text: p.extract,
-      }))
+      })
+      return source.success ? [source.data] : []
+    })
+    if (pages.length && !accepted.length) throw Error()
+    return accepted
   },
 }

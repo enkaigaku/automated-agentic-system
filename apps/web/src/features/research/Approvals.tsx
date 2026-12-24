@@ -4,6 +4,7 @@ import { time } from '../projects/Common'
 
 export const tools = {
   local: '本地摘录',
+  learn: 'Microsoft Learn · MCP 文档搜索 (learn.microsoft.com)',
   zh: '中文维基百科',
   en: '英文维基百科',
   ja: '日文维基百科',

@@ -207,7 +207,17 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       const stop = AbortSignal.any([signal, AbortSignal.timeout(timeout)])
       let raw: unknown
       try {
-        raw = await provider.search(token.grant.tool, token.query, token.grant.sources, stop)
+        raw = await provider.search(token.grant.tool, token.query, token.grant.sources, stop, () =>
+          atomic((tx) => {
+            const r = get(tx, id, rid)
+            return (
+              r.state === 'running' &&
+              r.round === round &&
+              r.tasks.some((t) => t.state === 'active' && t.attempt === token.attempt) &&
+              !check(tx, r)
+            )
+          }),
+        )
         if (stop.aborted) raw = undefined
       } catch {
         raw = undefined
@@ -292,7 +302,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
           return false
         }
       }
-      if (cmd.op === 'cancel' || cmd.op === 'pause') {
+      if (cmd.op === 'cancel' || cmd.op === 'pause' || cmd.op === 'revoke') {
         // A stop signal only depends on its own run, even after archive.
         const target = get(tx, id, rid)
         if (project(tx, id).archivedAt !== null && target.state !== 'running') return false
@@ -378,6 +388,17 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         }
         return false
       }
+      if (cmd.op === 'revoke') {
+        const r = get(tx, id, rid)
+        if (cmd.round !== r.round) throw new ResearchError('运行轮次已变更，请刷新后撤销')
+        if (r.grant.tool !== 'learn') throw new ResearchError('非 MCP 授权')
+        if (['running', 'paused', 'interrupted'].includes(r.state)) {
+          r.state = 'revoked'
+          r.reason = '已撤销 Microsoft Learn 访问，迟到结果不再采纳。'
+          save(tx, r, clock())
+        }
+        return false
+      }
       if (cmd.op === 'cancel') {
         const r = get(tx, id, rid)
         if (r.round !== cmd.round) throw new ResearchError('运行轮次已变更，请刷新后取消')
@@ -450,6 +471,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
     if (start !== false) launch(id, rid, start)
     if ((cmd.op === 'cancel' || cmd.op === 'pause') && get(db, id, rid).round === cmd.round)
       active.get(rid)?.abort()
+    if (cmd.op === 'revoke' && get(db, id, rid).state === 'revoked') active.get(rid)?.abort()
     return read(id)
   }
   return {

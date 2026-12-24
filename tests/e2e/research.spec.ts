@@ -164,3 +164,32 @@ test('008 AC-02 回车直接启动，仅生成一次授权记录', async ({ plan
   expect(view.runs).toMatchObject([{ decision: { choice: 'approve' }, calls: 2 }])
   expect(view.runs[0].grant.review).toBeUndefined()
 })
+
+test('009 AC-02 暂停后撤销 MCP，重开可查端点与检索词', async ({ app, planning, page }) => {
+  const id = await app.seed(complete)
+  await planning.service.run(id, planning.reserve(id))
+  planning.service.write(id, crypto.randomUUID(), 'confirm', planning.view(id).basis)
+  const runId = crypto.randomUUID()
+  const worker = researchService(planning.db, { price: 0, search: () => new Promise(() => {}) })
+  worker.command(id, {
+    op: 'start',
+    runId,
+    basis: planning.view(id).basis,
+    tool: 'learn',
+    sources: [],
+    queries: ['Azure Functions', 'Azure SDK'],
+    price: 0,
+    limit: 0,
+    consent: true,
+  })
+  worker.command(id, { op: 'pause', runId, round: 0 })
+  await page.goto('/projects/' + id + '/research')
+  await btn(page, '撤销 MCP 访问').click()
+  await expect(page.getByText(/已撤销 Microsoft Learn/)).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: /已撤销访问/ })).toBeVisible()
+  await page.getByText('运行记录', { exact: true }).click()
+  await expect(page.getByText('learn.microsoft.com/api/mcp · microsoft_docs_search')).toBeVisible()
+  await expect(page.getByText(/Azure Functions/).first()).toBeVisible()
+  expect(worker.read(id).runs[0]).toMatchObject({ state: 'revoked', calls: 1, records: [] })
+})
