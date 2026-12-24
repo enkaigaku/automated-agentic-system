@@ -106,3 +106,9 @@ export type ResearchProvider = {
 }
 
 export class ResearchError extends Error {}
+
+export function taskStatus(run: Run, state: Run['tasks'][number]['state']) {
+  if (run.state !== 'running' && state === 'active') return '已停止'
+  if (run.state !== 'running' && state === 'waiting') return '未执行'
+  return { waiting: '等待', active: '执行中', done: '完成', failed: '失败' }[state]
+}

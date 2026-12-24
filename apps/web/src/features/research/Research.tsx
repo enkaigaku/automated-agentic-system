@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Library, Play, RefreshCw, Search } from 'lucide-react'
 import { z } from 'zod'
 import {
+  taskStatus,
   researchView,
   type Run,
   type ResearchView,
@@ -23,7 +24,10 @@ export async function loadResearch(id: string, command?: unknown) {
         }
       : { cache: 'no-store' },
   )
-  const data: unknown = await res.json()
+  if (res.status === 403) throw Error('请求被拒绝，请从本机地址打开')
+  const data: unknown = await res.json().catch(() => {
+    throw Error('服务响应异常，请刷新后核对运行记录')
+  })
   if (!res.ok) throw Error(z.object({ message: z.string() }).parse(data).message)
   return researchView.parse(data)
 }
@@ -48,6 +52,7 @@ function Launch({
   const [queries, update] = useState(tasks.map((t) => t.materials.slice(0, 300)))
   const [consent, agree] = useState(false)
   const [runId] = useState(() => crypto.randomUUID())
+  if (tasks.length > 80) return <p>一次研究最多支持 80 个任务，请在规划页拆分并重新确认。</p>
   return (
     <form
       className="panel research-box"
@@ -197,7 +202,6 @@ const labels = {
   partial: '部分失败',
   completed: '已完成',
 }
-const taskStates = { waiting: '等待', active: '执行中', done: '完成', failed: '失败' }
 function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
   const done = r.tasks.filter((t) => t.state === 'done').length
   return (
@@ -227,7 +231,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
         <div className="research-line" key={t.id}>
           <span>{t.action}</span>
           <small>
-            {taskStates[t.state]} · 尝试 {t.attempts} 次 ·{' '}
+            {taskStatus(r, t.state)} · 尝试 {t.attempts} 次 ·{' '}
             {r.records.filter((a) => a.task === t.id).length} 条 {t.error}
           </small>
         </div>

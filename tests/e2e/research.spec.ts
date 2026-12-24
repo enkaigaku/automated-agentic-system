@@ -82,3 +82,23 @@ test('003 AC-03 拒绝非本机请求，进度轮询断线后恢复', async ({ a
   await expect(page.getByText('全部任务已处理')).toBeVisible({ timeout: 10000 })
   expect(fails).toBeGreaterThan(1)
 })
+
+test('003 AC-03 终态与来源限制提示', async ({ planning, app, page }) => {
+  const id = await app.seed(complete)
+  await planning.service.run(id, planning.reserve(id))
+  planning.service.write(id, crypto.randomUUID(), 'confirm', planning.view(id).basis)
+  const api = '/api/projects/' + id + '/research'
+  await page.goto('/projects/' + id + '/research')
+  await expect(btn(page, '刷新')).toBeVisible()
+  await page.route('**' + api, (route) => route.fulfill({ status: 403, body: '' }), { times: 1 })
+  await btn(page, '刷新').click()
+  await expect(page.getByRole('alert')).toContainText('请从本机地址打开')
+  const view = researchView.parse(await (await page.request.get(api)).json())
+  if (!view.plan) throw Error()
+  const first = view.plan.content.questions[0]
+  first.tasks = Array.from({ length: 81 }, (_, i) => ({ ...first.tasks[0], id: 'extra' + i }))
+  await page.route('**' + api, (route) => route.fulfill({ json: view }), { times: 1 })
+  await btn(page, '刷新').click()
+  await expect(page.getByText(/最多支持 80 个任务/)).toBeVisible()
+  await expect(btn(page, '启动研究')).toHaveCount(0)
+})

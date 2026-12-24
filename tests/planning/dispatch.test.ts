@@ -1,3 +1,4 @@
+import { taskStatus } from '../../packages/planning/src'
 import { it, expect, vi } from 'vitest'
 import { trial, sample, key } from './trial'
 import { researchService, writeProject } from '../../packages/database/src'
@@ -102,7 +103,10 @@ it.each(['corrupt', 'archived'])(
       })
     run.command(id, { op: 'cancel', runId: next })
     await run.idle()
-    expect(run.read(id).runs.find((r) => r.id === next)).toMatchObject({
+    const stopped = run.read(id).runs.find((r) => r.id === next)
+    if (!stopped) throw Error()
+    expect(stopped.tasks.map((t) => taskStatus(stopped, t.state))).toEqual(['已停止', '未执行'])
+    expect(stopped).toMatchObject({
       state: 'cancelled',
       calls: 1,
       records: [],
