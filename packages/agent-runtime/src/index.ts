@@ -1,3 +1,4 @@
+import { checkNetwork } from './gateway'
 import { isolatedChannel } from './launcher'
 import { z } from 'zod'
 import schema from '../../../specs/002-research-planning/contracts/plan-content.schema.json'
@@ -7,6 +8,7 @@ import {
   identity,
   configSchema,
   type BeforeForward,
+  type DeliveryFailure,
   type TransferReceipt,
   type Ticket,
   type Capability,
@@ -147,9 +149,9 @@ export function createLocalProvider(channel?: IsolatedChannel): Provider {
         instance?.close()
         instance = undefined
       }
-      function forward(estimate: number | null, callId?: string) {
+      function forward(estimate: number | null, callId?: string, failure?: DeliveryFailure) {
         if (blocked || finished || controller.signal.aborted || signal.aborted) return false
-        if (!check(estimate, callId)) {
+        if (!check(estimate, callId, failure)) {
           blocked = true
           controller.abort()
           return false
@@ -235,6 +237,16 @@ export function createLocalProvider(channel?: IsolatedChannel): Provider {
 
 export const localProvider = createLocalProvider()
 
-export function configuredProvider(path = process.env.RESEARCH_OS_PLANNER_CONFIG) {
-  return createLocalProvider(isolatedChannel(path))
+export async function configuredProvider(path = process.env.RESEARCH_OS_PLANNER_CONFIG) {
+  const channel = isolatedChannel(path)
+  if (channel.capabilities().enabled && !(await checkNetwork())) {
+    return createLocalProvider({
+      ...channel,
+      capabilities: () => ({
+        enabled: false,
+        reason: '模型网络预检失败。请检查 HTTPS 代理和证书，重启服务后再获取报价。',
+      }),
+    })
+  }
+  return createLocalProvider(channel)
 }

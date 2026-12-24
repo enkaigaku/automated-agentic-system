@@ -291,6 +291,7 @@ it('002A AC-05/07 上游 429 缺少终局，重启核对保留预留且不重发
     settledJpy: null,
     overrunJpy: null,
   })
+  expect(original.events.some((e) => e.reason === 'HTTP_ERROR')).toBe(true)
   db.$client.close()
   const reopened = planningService(open(), provider)
   expect(reopened.pending(true)).toEqual([{ projectId: id, requestId, dispatch: false }])

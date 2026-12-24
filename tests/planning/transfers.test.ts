@@ -1,3 +1,4 @@
+import { reconcileTransfer } from '../../packages/database/src/planning/reconciliation'
 import { it, expect } from 'vitest'
 import { planningService, writeProject } from '../../packages/database/src'
 import {
@@ -15,11 +16,11 @@ import { acceptance, inputPlan } from './provider'
 
 const key = () => crypto.randomUUID()
 const now = () => Date.UTC(2026, 11, 1)
-function setup() {
+function setup(providerId = 'gateway') {
   const { db, open } = tempDatabase()
   const { projectId: id } = writeProject(db, create())
   const provider: Provider = {
-    id: 'gateway',
+    id: providerId,
     capabilities: () => ({ enabled: true, config: apiProfile }),
     generate() {
       throw Error('unexpected')
@@ -242,3 +243,103 @@ it('002A AC-07 封存事务崩溃，重开只读核对补结算，不重发不�
   expect(app.read(id).versions).toHaveLength(1)
   expect(count).toBe(1)
 })
+
+it.each([
+  'CONNECT_REFUSED',
+  'DNS_FAILED',
+  'NETWORK_UNKNOWN',
+  'HTTP_ERROR',
+  'INVALID_RESPONSE',
+] as const)('AC-L2 %s 按凭据核对而不重发', async (issue) => {
+  const { provider, run, read, check } = setup()
+  const callId = key()
+  provider.generate = async function* (t, _, forward) {
+    expect(forward(0, callId)).toBe(true)
+    expect(forward(null, undefined, { callId, issue })).toBe(false)
+    yield await Promise.resolve(event(t, { kind: 'failed', reason: 'INTERRUPTED' }))
+  }
+  provider.inspect = async function* () {
+    await Promise.resolve()
+    yield* []
+  }
+  await run()
+  const neverSent = issue === 'CONNECT_REFUSED' || issue === 'DNS_FAILED'
+  expect(read()).toMatchObject({
+    result: 'stopped',
+    usage: null,
+    billing: neverSent ? 'released' : 'pending',
+    heldJpy: neverSent ? 0 : 61,
+  })
+  expect(read().events.some((e) => e.reason === issue)).toBe(true)
+  const before = read()
+  await check()
+  expect(read()).toEqual(before)
+})
+it('AC-L2 第二次未连通仍结算第一笔，迟到矛盾阻断新授权', async () => {
+  const { provider, run, read } = setup()
+  const a = key(),
+    b = key()
+  let late: TransferReceipt | undefined
+  provider.generate = async function* (t, _, forward, complete) {
+    late = complete
+    expect(forward(0, a)).toBe(true)
+    complete?.(a, 'msg_1', units(1001, 0))
+    expect(forward(16, b)).toBe(true)
+    expect(forward(null, undefined, { callId: b, issue: 'CONNECT_REFUSED' })).toBe(false)
+    yield await Promise.resolve(event(t, { kind: 'failed', reason: 'INTERRUPTED' }))
+  }
+  await run()
+  expect(read()).toMatchObject({ result: 'stopped', settledJpy: 16, billing: 'settled' })
+  late?.(b, 'msg_2', units(2, 0))
+  expect(read().billing).toBe('anomaly')
+})
+
+it.each(['not-sent', 'usage'] as const)(
+  'AC-L3 离线核对 %s 校验原调用、时间、来源，重放只生效一次',
+  async (kind) => {
+    const { db, provider, run, read, requestId } = setup('anthropic-api-v1')
+    const callId = key()
+    provider.generate = async function* (t, _, forward) {
+      forward(0, callId)
+      forward(null)
+      yield await Promise.resolve(event(t, { kind: 'failed', reason: 'INTERRUPTED' }))
+    }
+    await run()
+    const at = now() + 120000
+    const base = {
+      requestId,
+      callId,
+      configVersion: apiProfile.configVersion,
+      evidenceSha256: 'a'.repeat(64),
+      confirmedAt: new Date(at).toISOString(),
+      source: 'provider-log',
+    }
+    const report = {
+      ...base,
+      kind,
+      ...(kind === 'usage' ? { upstreamId: 'msg_verified', usage: units(1001, 0) } : {}),
+    }
+    const apply = (raw: unknown) => reconcileTransfer(db, raw, at)
+    for (const change of [
+      { callId: key() },
+      { configVersion: 'other' },
+      { evidenceSha256: '' },
+      { source: 'estimate' },
+      { confirmedAt: new Date(now()).toISOString() },
+      { kind: 'usage', upstreamId: 'msg_short', usage: units(1, 0).slice(1) },
+    ])
+      expect(() => apply({ ...report, ...change })).toThrow()
+    expect(read().heldJpy).toBe(61)
+    apply(report)
+    const after = read()
+    expect(after).toMatchObject({
+      result: 'stopped',
+      heldJpy: 0,
+      settledJpy: kind === 'usage' ? 16 : 0,
+    })
+    apply(report)
+    expect(() => apply({ ...report, evidenceSha256: 'b'.repeat(64) })).toThrow()
+    expect(() => apply({ ...report, source: 'host-trace' })).toThrow()
+    expect(read()).toEqual(after)
+  },
+)

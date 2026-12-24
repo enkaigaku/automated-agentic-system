@@ -21,3 +21,5 @@
 先在[架构图](../architecture/overview.md)找到项目管理，再用[本地练习](getting-started.md)创建一个合成项目。根据 [SDD 实例](../development/sdd-workflow.md)从 AC-06 找到预算解析器，按[贡献指南](../../CONTRIBUTING.md)准备分支，完成[首次贡献](first-contribution.md)。能解释一个有效输入为何通过、一个无效输入为何被拒，并能给出验证证据，即可接手同类任务。
 
 长期维护时从当前分支的规格和验证记录恢复上下文。交接可使用[简短模板](../development/ai-collaboration.md#交接模板)，无需历史聊天记录。
+
+正式环境排障请看[连接检查和离线核对](platforms.md#live-连接与费用核对)。

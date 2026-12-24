@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { cost, identity, usageSchema, type Ticket, type Envelope } from '@research/planning'
-import { planningBindings as bindings, planningTransfers as transfers } from '../schema'
+import {
+  planningEvents,
+  planningBindings as bindings,
+  planningTransfers as transfers,
+} from '../schema'
 import { digest, type Store } from './storage'
 
 function binding(tx: Store, t: Ticket) {
@@ -30,6 +34,49 @@ function calls(tx: Store, t: Ticket) {
   )
     throw Error('转发归属不符')
   return rows
+}
+
+// The permit remains in the journal. Only a host-side finding bound to this
+// specific attempt can exclude it from the billable set.
+function absenceId(t: Ticket, callId: string) {
+  return JSON.stringify(['notSent', t.providerId, t.requestId, t.attemptId, t.instanceId, callId])
+}
+
+function excluded(tx: Store, t: Ticket, callId: string) {
+  const entry = tx
+    .select()
+    .from(planningEvents)
+    .where(eq(planningEvents.eventId, absenceId(t, callId)))
+    .get()
+  return entry?.requestId === t.requestId && entry.kind === 'notSent'
+}
+
+export function recordAbsence(
+  tx: Store,
+  t: Ticket,
+  callId: string,
+  reference: string,
+  now: number,
+) {
+  const row = calls(tx, t).find((r) => r.callId === callId)
+  if (!row || row.usage || row.conflict) throw Error('无法确认未发出')
+  tx.insert(planningEvents)
+    .values({
+      eventId: absenceId(t, callId),
+      requestId: t.requestId,
+      kind: 'notSent',
+      at: now,
+      digest: digest([row, reference]),
+    })
+    .run()
+}
+
+function billable(tx: Store, t: Ticket) {
+  return calls(tx, t).filter((row) => row.conflict || row.usage || !excluded(tx, t, row.callId))
+}
+
+export function noneSent(tx: Store, t: Ticket) {
+  return binding(tx, t).closedAt !== null && calls(tx, t).length > 0 && !billable(tx, t).length
 }
 
 // A committed permit means "possibly sent", even if the host dies before fetch.
@@ -83,7 +130,7 @@ export function finishTransfer(
     .from(transfers)
     .where(and(eq(transfers.providerId, t.providerId), eq(transfers.upstreamId, upstreamId)))
     .get()
-  if (existing || row.usage || row.conflict) {
+  if (existing || row.usage || row.conflict || excluded(tx, t, callId)) {
     tx.update(transfers)
       .set({ conflict: row.conflict ?? digest([upstreamId, usage]) })
       .where(eq(transfers.callId, callId))
@@ -108,7 +155,7 @@ export function seal(tx: Store, t: Ticket, now: number) {
 
 export function checkTransfers(tx: Store, t: Ticket, event: Envelope) {
   const { signal, proof } = event
-  const rows = calls(tx, t)
+  const rows = billable(tx, t)
   if (signal.kind === 'result' && !rows.length) throw Error('缺少转发')
   if (signal.kind === 'failed' && signal.reason === 'NOT_SENT' && rows.length)
     throw Error('存在转发许可')
@@ -126,7 +173,7 @@ export function checkTransfers(tx: Store, t: Ticket, event: Envelope) {
 export function finalUsage(tx: Store, t: Ticket): Envelope | undefined {
   const b = binding(tx, t)
   if (b.closedAt === null || !b.usageEventId) return
-  const rows = calls(tx, t)
+  const rows = billable(tx, t)
   if (!rows.length || rows.some((r) => !r.recordId || !r.usage || r.conflict)) return
   const records = rows.map((r) => ({
     kind: 'usage' as const,

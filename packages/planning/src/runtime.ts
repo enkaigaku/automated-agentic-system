@@ -103,7 +103,16 @@ export function identity(t: Ticket) {
   }
 }
 
-export type BeforeForward = (estimateJpy: number | null, callId?: string) => boolean
+export type DeliveryIssue =
+  'CONNECT_REFUSED' | 'DNS_FAILED' | 'NETWORK_UNKNOWN' | 'HTTP_ERROR' | 'INVALID_RESPONSE'
+
+export type DeliveryFailure = { callId: string; issue: DeliveryIssue }
+
+export type BeforeForward = (
+  estimateJpy: number | null,
+  callId?: string,
+  failure?: DeliveryFailure,
+) => boolean
 
 export type TransferReceipt = (
   callId: string,

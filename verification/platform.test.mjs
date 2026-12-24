@@ -94,3 +94,21 @@ test('AC-05 开发容器拒绝 Live 与密钥导入', (t) => {
   }
   assert.ok(!existsSync(join(home, '.config/research-os')))
 })
+
+test('AC-L1 Live 只向宿主传递选中的网络设置', async () => {
+  const { liveEnvironment } = await import('../scripts/development.mjs')
+  const env = liveEnvironment({
+    https_proxy: 'http://localhost:3128',
+    NODE_EXTRA_CA_CERTS: '/ca',
+    ANTHROPIC_API_KEY: 'secret',
+    NODE_OPTIONS: 'unsafe',
+    NODE_TLS_REJECT_UNAUTHORIZED: '0',
+    NO_PROXY: '*',
+  })
+  assert.equal(env.HTTPS_PROXY, 'http://localhost:3128')
+  assert.equal(env.NODE_EXTRA_CA_CERTS, '/ca')
+  assert.equal(env.NODE_USE_ENV_PROXY, '1')
+  for (const k of ['ANTHROPIC_API_KEY', 'NODE_OPTIONS', 'NO_PROXY', 'NODE_TLS_REJECT_UNAUTHORIZED'])
+    assert.equal(env[k], undefined)
+  assert.equal(liveEnvironment({}).HTTPS_PROXY, undefined)
+})

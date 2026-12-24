@@ -27,3 +27,5 @@
 - 谁决定结果能否保存？从[计划结构](../../specs/002-research-planning/contracts/plan-content.schema.json)和[规划契约](../../packages/planning/src/contracts.ts)追到[生命周期测试](../../tests/planning/lifecycle.test.ts)。
 
 工程检查在 [verification](../../verification/) 和 [CI](../../.github/workflows/ci.yml)。生成的路由树由工具维护，修改路由时编辑源文件。
+
+[离线核对入口](../../packages/database/src/reconcile.ts)只连接已有数据库。[证据校验](../../packages/database/src/planning/reconciliation.ts)复用同一封存结算逻辑，详见[操作条件](../onboarding/platforms.md#live-连接与费用核对)。

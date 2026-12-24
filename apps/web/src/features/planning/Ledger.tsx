@@ -27,6 +27,12 @@ const billing = {
   anomaly: '费用异常',
 }
 const reasons: Record<string, string> = {
+  CONNECT_REFUSED: '连接未建立，本次转发未发出。请检查服务端网络和代理。',
+  DNS_FAILED: '域名解析失败，本次转发未发出。请检查服务端网络。',
+  NETWORK_UNKNOWN: '连接中断，送达情况未知。',
+  HTTP_ERROR: '模型服务或代理返回错误，未取得完整用量。',
+  INVALID_RESPONSE: '未能核实模型响应中的完整用量。',
+  USAGE_CONFIRMED: '已线下核实用量',
   SOFT_LIMIT: '达到费用软上限',
   MONITOR_LOST: '监控中断或授权已失效',
   SDK_BUDGET: 'SDK 预算触顶',
@@ -92,7 +98,9 @@ export function Ledger({
         生成记录与费用
       </h2>
       {rows.map((r, i) => {
-        const reason = r.stop?.reason ?? r.reason
+        const delivery = r.events.find((e) => e.kind === 'deliveryFailure')?.reason
+        const review = r.events.find((e) => e.kind === 'manualReview')?.reason
+        const reason = delivery ?? r.stop?.reason ?? r.reason
         const uncertain = active(r.result) || r.billing === 'pending' || r.billing === 'anomaly'
         return (
           <details key={r.requestId} open={i === 0 || uncertain} className="ledger-entry">
@@ -108,6 +116,7 @@ export function Ledger({
               请求 {r.requestId} · 更新于 {time(r.updatedAt)}
             </small>
             {reason && <p>{reasons[reason] ?? reason}</p>}
+            {review && <p>人工核对 · {reasons[review]}</p>}
             {r.stop && (
               <p>
                 首次停止于 {time(r.stop.at)} · 当时估算 {yen(r.stop.estimateJpy)}
@@ -140,7 +149,14 @@ export function Ledger({
               </div>
             </dl>
             {r.quote.mode === 'api_usage' && r.billing === 'pending' && (
-              <p>本次用量尚未核清，预留暂不释放。请核对原请求，不会重复生成。</p>
+              <>
+                <p>本次用量尚未核清，预留暂不释放。请核对原请求，不会重复生成。</p>
+                {r.result === 'stopped' && (
+                  <p>
+                    「核对原请求」只检查本机记录。若仍待核对，请让管理员按模型、时间和原请求核对服务商记录，补录逐笔凭据。
+                  </p>
+                )}
+              </>
             )}
             {r.usage && (
               <p>已核实用量 · {r.usage.map((x) => x.category + ' ' + x.units).join('，')}</p>

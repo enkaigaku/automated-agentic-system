@@ -7,7 +7,7 @@ const provider = __RESEARCH_DEV__
   ? mockDevelopment
     ? mockProvider
     : localProvider
-  : configuredProvider()
+  : await configuredProvider()
 
 export const planning = createPlanningWorker(database, provider)
 
