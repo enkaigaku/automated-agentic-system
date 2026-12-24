@@ -87,4 +87,4 @@ SPEC-002 合并后，通过[入门路线](../../docs/onboarding/README.md)串联
 
 ## SPEC-009 进度
 
-[外部来源](../009-external-sources/spec.md) · [验收场景](../009-external-sources/tasks.md)。非 Mock 环境可选 Microsoft Learn，限 MCP 文档搜索。仅提交公开关键词，服务会收到这些词和连接信息。打开运行记录查看端点、任务和结果，执行中或暂停后可撤销访问。撤销不会收回已经发出的数据。
+[外部来源](../009-external-sources/spec.md) · [验收场景](../009-external-sources/tasks.md)。非 Mock 环境可选 Microsoft Learn，限 MCP 文档搜索。仅提交公开关键词，服务会收到这些词和连接信息。打开运行记录查看端点、任务和结果，执行中、暂停或中断后可撤销本轮访问。撤销不会收回已经发出的数据。

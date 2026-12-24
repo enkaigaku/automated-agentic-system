@@ -10,4 +10,4 @@
 
 [固定回归](../../tests/planning/external.test.ts) · [浏览器演练](../../tests/e2e/research.spec.ts)。以本次 PR 的提交和 CI 记录为准。
 
-协议替身 3/3 通过，跨连接撤销后仅观察到初始化，搜索 0 次。2026-12-24 独立线上样例（Node 24，环境代理）。首次 Learn 探测因服务签发会话被拒，改为仅向同一端点回送本次会话并补回归。复验 Tokyo 命中英文维基百科 Tokyo 词条，3 条，402 ms。Azure Functions 命中 Microsoft Learn《What is Azure Functions?》，10 条，1548 ms。最终两次检索可访问 2/2，首条标题及导语与问题匹配 2/2，检索费用 0 日元。此处准确率仅指这两个首条命中，不代表综合事实准确率。
+外部来源测试 6/6 通过，跨连接撤销后仅观察到初始化，搜索 0 次。2026-12-24 独立线上样例（Node 24，环境代理）。首次 Learn 探测因服务签发会话被拒，改为仅向同一端点回送本次会话并补回归。复验 Tokyo 命中英文维基百科 Tokyo 词条，3 条，402 ms。Azure Functions 命中 Microsoft Learn《What is Azure Functions?》，10 条，1548 ms。最终两次检索可访问 2/2，首条标题及导语与问题匹配 2/2，检索费用 0 日元。此处准确率仅指这两个首条命中，不代表综合事实准确率。

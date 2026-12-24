@@ -390,6 +390,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       }
       if (cmd.op === 'revoke') {
         const r = get(tx, id, rid)
+        if (cmd.round !== r.round) throw new ResearchError('运行轮次已变更，请刷新后撤销')
         if (r.grant.tool !== 'learn') throw new ResearchError('非 MCP 授权')
         if (['running', 'paused', 'interrupted'].includes(r.state)) {
           r.state = 'revoked'

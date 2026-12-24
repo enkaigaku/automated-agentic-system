@@ -298,7 +298,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
         <button
           className="secondary"
           disabled={busy}
-          onClick={() => void send({ op: 'revoke', runId: r.id })}
+          onClick={() => void send({ op: 'revoke', runId: r.id, round: r.round })}
         >
           撤销 MCP 访问
         </button>

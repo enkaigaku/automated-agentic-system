@@ -39,7 +39,7 @@ export const startSchema = z.strictObject({
 
 export const researchCommand = z.discriminatedUnion('op', [
   startSchema,
-  z.strictObject({ op: z.literal('revoke'), runId: z.uuid() }),
+  z.strictObject({ op: z.literal('revoke'), runId: z.uuid(), round: z.int().nonnegative() }),
   z.strictObject({
     op: z.literal('decide'),
     runId: z.uuid(),

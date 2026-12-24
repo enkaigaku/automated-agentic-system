@@ -1,19 +1,14 @@
 import { z } from 'zod'
-import { resultSchema } from '@research/planning'
+import { sourceSchema } from '@research/planning'
 import { boundedText } from './public-response'
 
 const version = '2025-06-18'
 const name = 'microsoft_docs_search'
-const chunks = z.object({
-  results: z
-    .array(
-      z.object({
-        title: z.string(),
-        content: z.string(),
-        contentUrl: z.url().refine((s) => new URL(s).origin === 'https://learn.microsoft.com'),
-      }),
-    )
-    .max(10),
+const chunks = z.object({ results: z.array(z.unknown()).max(10) })
+const chunk = z.object({
+  title: z.string(),
+  content: z.string(),
+  contentUrl: z.url().refine((s) => new URL(s).origin === 'https://learn.microsoft.com'),
 })
 
 export async function searchLearn(
@@ -96,12 +91,18 @@ export async function searchLearn(
     })
     .parse(await rpc('tools/call', { name, arguments: { query } }, 3))
   const { results } = chunks.parse(JSON.parse(result.content[0].text))
-  return resultSchema.parse(
-    results.map(({ title, content, contentUrl }) => ({
+  const accepted = results.flatMap((value) => {
+    const item = chunk.safeParse(value)
+    if (!item.success) return []
+    const { title, content, contentUrl } = item.data
+    const source = sourceSchema.safeParse({
       title,
       url: contentUrl,
       text: content,
       locator: 'Microsoft Learn · ' + title.slice(0, 260),
-    })),
-  )
+    })
+    return source.success ? [source.data] : []
+  })
+  if (results.length && !accepted.length) throw Error()
+  return accepted
 }
