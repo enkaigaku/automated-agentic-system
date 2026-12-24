@@ -1,0 +1,107 @@
+import { z } from 'zod'
+import { basisSchema, planBasisSchema, planSchema } from './contracts'
+
+const label = z.string().trim().min(1).max(300)
+const money = z.int().min(0).max(999999999)
+const address = z
+  .url({ protocol: /^https$/ })
+  .max(2048)
+  .refine((s) => {
+    const url = new URL(s)
+    return !url.username && !url.password
+  })
+
+export const sourceSchema = z.strictObject({
+  title: label,
+  url: address,
+  locator: label,
+  text: z.string().trim().min(1).max(5000),
+  original: address.optional(),
+})
+
+export type Source = z.infer<typeof sourceSchema>
+
+export const toolSchema = z.enum(['local', 'zh', 'ja', 'en'])
+
+export const startSchema = z.strictObject({
+  op: z.literal('start'),
+  runId: z.uuid(),
+  basis: planBasisSchema,
+  tool: toolSchema,
+  queries: z.array(label).min(1).max(80),
+  sources: z.array(sourceSchema).max(30),
+  limit: money,
+  price: money,
+  consent: z.literal(true),
+})
+
+export const researchCommand = z.discriminatedUnion('op', [
+  startSchema,
+  z.strictObject({ op: z.literal('cancel'), runId: z.uuid() }),
+])
+
+export const resultSchema = z.array(sourceSchema).max(30)
+
+export const researchRun = z.strictObject({
+  id: z.uuid(),
+  projectId: z.uuid(),
+  plan: planSchema,
+  grant: startSchema,
+  state: z.enum(['running', 'completed', 'cancelled', 'interrupted', 'blocked', 'partial']),
+  reason: z.string(),
+  created: z.int(),
+  updated: z.int(),
+  spent: money,
+  calls: z.int().nonnegative(),
+  tasks: z.array(
+    z.strictObject({
+      id: z.string(),
+      question: z.string(),
+      action: z.string(),
+      query: label,
+      state: z.enum(['waiting', 'active', 'done', 'failed']),
+      attempts: z.int(),
+      attempt: z.uuid().nullable(),
+      instance: z.uuid().nullable(),
+      error: z.string(),
+    }),
+  ),
+  events: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      task: z.string(),
+      attempt: z.uuid(),
+      instance: z.uuid(),
+      kind: z.enum(['permit', 'saved', 'denied', 'error']),
+      at: z.int(),
+    }),
+  ),
+  records: z.array(
+    sourceSchema.extend({ id: z.uuid(), at: z.int(), task: z.string(), event: z.uuid() }),
+  ),
+})
+
+export const researchView = z.strictObject({
+  name: z.string(),
+  archived: z.boolean(),
+  basis: basisSchema,
+  plan: planSchema.nullable(),
+  available: money.nullable(),
+  runs: z.array(researchRun),
+})
+
+export type ResearchView = z.infer<typeof researchView>
+
+export type Run = z.infer<typeof researchRun>
+
+export type ResearchProvider = {
+  price: number
+  search: (
+    tool: Run['grant']['tool'],
+    query: string,
+    sources: Source[],
+    signal: AbortSignal,
+  ) => Promise<unknown>
+}
+
+export class ResearchError extends Error {}

@@ -1,0 +1,353 @@
+import { useState, useEffect, useRef } from 'react'
+import { Link } from '@tanstack/react-router'
+import { ArrowLeft, Library, Play, RefreshCw, Search } from 'lucide-react'
+import { z } from 'zod'
+import {
+  researchView,
+  type Run,
+  type ResearchView,
+  type Source,
+  type Plan,
+} from '@research/planning'
+import { time } from '../projects/Common'
+import './research.css'
+
+export async function loadResearch(id: string, command?: unknown) {
+  const res = await fetch(
+    '/api/projects/' + id + '/research',
+    command
+      ? {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(command),
+        }
+      : { cache: 'no-store' },
+  )
+  const data: unknown = await res.json()
+  if (!res.ok) throw Error(z.object({ message: z.string() }).parse(data).message)
+  return researchView.parse(data)
+}
+
+type Send = (body?: unknown) => Promise<void>
+const blank: Source = { title: '', url: '', text: '', locator: '' }
+const tools = { local: '本地摘录', zh: '中文维基百科', en: '英文维基百科', ja: '日文维基百科' }
+function Launch({
+  view,
+  plan,
+  send,
+  busy,
+}: {
+  view: ResearchView
+  plan: Plan
+  send: Send
+  busy: boolean
+}) {
+  const tasks = plan.content.questions.flatMap((q) => q.tasks)
+  const [tool, select] = useState('local')
+  const [sources, set] = useState([blank])
+  const [queries, update] = useState(tasks.map((t) => t.materials.slice(0, 300)))
+  const [consent, agree] = useState(false)
+  const [runId] = useState(() => crypto.randomUUID())
+  return (
+    <form
+      className="panel research-box"
+      onChange={(e) => {
+        if (e.target instanceof HTMLElement && e.target.id !== 'authorize-run') agree(false)
+      }}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void send({
+          op: 'start',
+          basis: view.basis,
+          runId,
+          tool,
+          queries,
+          sources: tool === 'local' ? sources : [],
+          consent,
+          price: 0,
+          limit: 0,
+        })
+      }}
+    >
+      <h2>
+        <Search size={20} />
+        按计划 v{plan.version} 执行
+      </h2>
+      <label>
+        资料来源
+        <select value={tool} onChange={(e) => select(e.target.value)}>
+          {Object.entries(tools)
+            .filter(
+              ([k]) =>
+                k === 'local' ||
+                !(__RESEARCH_DEV__ && import.meta.env.VITE_RESEARCH_OS_MODE === 'mock'),
+            )
+            .map(([k, v]) => (
+              <option value={k} key={k}>
+                {v}
+              </option>
+            ))}
+        </select>
+      </label>
+      {tool === 'local' && (
+        <>
+          <small>粘贴原文并标注出处。检索词用空格分隔，匹配任一词即可。链接仅用于回溯。</small>
+          {sources.map((source, i) => (
+            <fieldset key={i}>
+              <legend>资料 {i + 1}</legend>
+              {(['title', 'url', 'locator', 'text'] as const).map((field) => {
+                const props = {
+                  required: true,
+                  value: source[field],
+                  maxLength: field === 'url' ? 2048 : field === 'text' ? 5000 : 300,
+                  onChange: (e: { target: { value: string } }) =>
+                    set(sources.map((s, j) => (i === j ? { ...s, [field]: e.target.value } : s))),
+                }
+                return (
+                  <label key={field}>
+                    {
+                      {
+                        title: '资料标题',
+                        url: '原文网址',
+                        locator: '页码、行号或段落',
+                        text: '原文摘录',
+                      }[field]
+                    }
+                    {field === 'text' ? (
+                      <textarea {...props} rows={3} />
+                    ) : (
+                      <input
+                        {...props}
+                        type={field === 'url' ? 'url' : 'text'}
+                        placeholder={field === 'url' ? 'https://' : undefined}
+                      />
+                    )}
+                  </label>
+                )
+              })}
+              {sources.length > 1 && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    set(sources.filter((_, j) => j !== i))
+                    agree(false)
+                  }}
+                >
+                  移除此条
+                </button>
+              )}
+            </fieldset>
+          ))}
+          {sources.length < 30 && (
+            <button
+              className="secondary"
+              type="button"
+              onClick={() => {
+                set([...sources, blank])
+                agree(false)
+              }}
+            >
+              添加资料
+            </button>
+          )}
+        </>
+      )}
+      <h3>任务检索词</h3>
+      {tasks.map((t, i) => (
+        <label key={t.id}>
+          {i + 1}. {t.action}
+          <input
+            aria-label={'检索词 ' + (i + 1)}
+            required
+            maxLength={300}
+            value={queries[i]}
+            onChange={(e) => update(queries.map((q, j) => (j === i ? e.target.value : q)))}
+          />
+        </label>
+      ))}
+      <small>
+        {tool === 'local'
+          ? '仅在本机处理，不发送数据。'
+          : '仅向 ' + tool + '.wikipedia.org 发送以上检索词，读取公开导语。'}
+        最多 {tasks.length} 次检索，共 0 日元。未授权其他工具。
+      </small>
+      <label className="research-check">
+        <input
+          id="authorize-run"
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => agree(e.target.checked)}
+        />
+        我同意本次检索与读取范围
+      </label>
+      <button className="primary" disabled={busy || !consent}>
+        <Play size={16} />
+        启动研究
+      </button>
+    </form>
+  )
+}
+
+const labels = {
+  running: '执行中',
+  cancelled: '已取消',
+  interrupted: '已中断',
+  blocked: '已停止',
+  partial: '部分失败',
+  completed: '已完成',
+}
+const taskStates = { waiting: '等待', active: '执行中', done: '完成', failed: '失败' }
+function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
+  const done = r.tasks.filter((t) => t.state === 'done').length
+  return (
+    <article className="panel research-box">
+      <div className="research-line">
+        <h2>
+          计划 v{r.plan.version} · {labels[r.state]}
+        </h2>
+        <small>{time(new Date(r.created).toISOString())}</small>
+      </div>
+      <small>
+        {tools[r.grant.tool]} · {r.calls} 次检索 · 已用 {r.spent} 日元 · {done}/{r.tasks.length}{' '}
+        项完成
+      </small>
+      <progress max={r.tasks.length} value={done} />
+      {r.reason && <p>{r.reason}</p>}
+      {r.state === 'running' && (
+        <button
+          className="secondary"
+          disabled={busy}
+          onClick={() => void send({ op: 'cancel', runId: r.id })}
+        >
+          取消运行
+        </button>
+      )}
+      {r.tasks.map((t) => (
+        <div className="research-line" key={t.id}>
+          <span>{t.action}</span>
+          <small>
+            {taskStates[t.state]} · 尝试 {t.attempts} 次 ·{' '}
+            {r.records.filter((a) => a.task === t.id).length} 条 {t.error}
+          </small>
+        </div>
+      ))}
+      {r.events.some((e) => e.kind === 'denied') && (
+        <p role="status">已隔离资料中的可疑指令，未授予工具权限。</p>
+      )}
+      <details>
+        <summary>运行记录</summary>
+        <small>{r.id}</small>
+        {r.events.map((e) => (
+          <p key={e.id}>
+            {time(new Date(e.at).toISOString())} · {r.tasks.find((t) => t.id === e.task)?.action} ·{' '}
+            {{ saved: '保存', permit: '许可', denied: '拦截', error: '失败' }[e.kind]}
+          </p>
+        ))}
+      </details>
+      {r.records.map((x) => (
+        <blockquote key={x.id}>
+          <strong>{x.title}</strong>
+          <p>{x.text}</p>
+        </blockquote>
+      ))}
+    </article>
+  )
+}
+
+export function Research({ id, initial }: { id: string; initial: ResearchView }) {
+  const [view, set] = useState(initial),
+    [busy, lock] = useState(false),
+    [error, warn] = useState('')
+  const running = view.runs.some((r) => r.state === 'running')
+  const seq = useRef(0)
+  async function send(body?: unknown) {
+    const n = ++seq.current
+    if (body) lock(true)
+    try {
+      const next = await loadResearch(id, body)
+      if (n === seq.current) {
+        set(next)
+        warn('')
+      }
+    } catch (e) {
+      if (n === seq.current) warn(e instanceof Error ? e.message : '读取失败，请刷新核对')
+    } finally {
+      if (body) lock(false)
+    }
+  }
+  useEffect(() => {
+    if (!running || busy) return
+    let stopped = false
+    const timer = setTimeout(() => {
+      const n = ++seq.current
+      void loadResearch(id)
+        .then((v) => {
+          if (!stopped && n === seq.current) set(v)
+        })
+        .catch(() => {
+          if (!stopped) warn('连接中断，请刷新核对。')
+        })
+    }, 1200)
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [running, id, view, busy])
+  return (
+    <main className="research">
+      <Link className="back" to="/projects/$projectId" params={{ projectId: id }}>
+        <ArrowLeft size={17} />
+        {view.name}
+      </Link>
+      <div className="title">
+        <h1>研究执行</h1>
+        <button className="secondary" disabled={busy} onClick={() => void send()}>
+          <RefreshCw size={16} />
+          刷新
+        </button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <div className="research-grid">
+        <section>
+          <div className="research-line">
+            <h2>
+              <Library size={20} />
+              研究记录
+            </h2>
+            <small>可用 {view.available ?? '—'} 日元</small>
+          </div>
+          {!view.runs.length && (
+            <div className="panel research-box">
+              <p>尚无研究记录</p>
+              <small>启动后可在这里查看进度、费用和已保存的资料。</small>
+            </div>
+          )}
+          {view.runs.map((r) => (
+            <History key={r.id} r={r} send={send} busy={busy} />
+          ))}
+        </section>
+        <aside>
+          <Link className="back" to="/projects/$projectId/planning" params={{ projectId: id }}>
+            查看研究规划 →
+          </Link>
+          {view.archived ? (
+            <p>已归档，仅可查阅历史记录。</p>
+          ) : !view.plan ? (
+            <p>请先确认最新研究计划。</p>
+          ) : (
+            !running && (
+              <Launch
+                key={view.plan.version + '-' + view.runs.length}
+                view={view}
+                plan={view.plan}
+                send={send}
+                busy={busy}
+              />
+            )
+          )}
+        </aside>
+      </div>
+    </main>
+  )
+}

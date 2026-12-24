@@ -429,6 +429,9 @@ components:
       - shortfallJpy
       - blockedBy
       properties:
+        executionJpy:
+          type: integer
+          minimum: 0
         limitJpy:
           anyOf:
           - type: integer

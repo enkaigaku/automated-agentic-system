@@ -79,6 +79,7 @@ const block = z.enum([
 
 export const budgetSchema = z
   .strictObject({
+    executionJpy: nat.optional(),
     limitJpy: positive.max(999999999).nullable(),
     settledJpy: nat,
     reservedJpy: nat,
@@ -256,7 +257,8 @@ export const overviewSchema = z
           (r.resultVersion === null || versions.has(r.resultVersion)),
       ) &&
       o.requests.reduce((n, r) => n + r.heldJpy, 0) === o.budget.reservedJpy &&
-      o.requests.reduce((n, r) => n + (r.settledJpy ?? 0), 0) === o.budget.settledJpy
+      o.requests.reduce((n, r) => n + (r.settledJpy ?? 0), 0) + (o.budget.executionJpy ?? 0) ===
+        o.budget.settledJpy
     )
   }, '项目、版本或预算与请求记录不符')
 

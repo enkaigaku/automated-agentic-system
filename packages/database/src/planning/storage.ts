@@ -14,7 +14,7 @@ import {
   type Basis,
   type Overview,
 } from '@research/planning'
-import { projects, planningHeads, planningRequests, planVersions } from '../schema'
+import { researchRuns, projects, planningHeads, planningRequests, planVersions } from '../schema'
 import type { Database } from '../open'
 
 export type Store = Pick<Database, 'select' | 'update' | 'insert'>
@@ -136,6 +136,12 @@ export function readPlanning(tx: Store, id: string, cap: Capability): Overview {
       : null,
   }
   const missingFields = (['objective', 'scope', 'budgetJpy'] as const).filter((k) => p[k] === null)
+  const executionJpy = tx
+    .select({ value: researchRuns.spent })
+    .from(researchRuns)
+    .where(eq(researchRuns.projectId, id))
+    .all()
+    .reduce((sum, r) => sum + r.value, 0)
   const rows = requests(tx, id)
   const block: Budget['blockedBy'] = []
   if (p.archivedAt !== null) block.push('ARCHIVED')
@@ -148,7 +154,12 @@ export function readPlanning(tx: Store, id: string, cap: Capability): Overview {
     versions,
     missingFields,
     requests: rows,
-    budget: budget(p.budgetJpy, rows, block),
+    budget: executionJpy
+      ? {
+          ...budget(p.budgetJpy, [...rows, { heldJpy: 0, settledJpy: executionJpy }], block),
+          executionJpy,
+        }
+      : budget(p.budgetJpy, rows, block),
     availability: { enabled: cap.enabled, reason: cap.enabled ? null : cap.reason },
   })
 }

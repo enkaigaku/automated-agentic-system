@@ -29,3 +29,7 @@
 工程检查在 [verification](../../verification/) 和 [CI](../../.github/workflows/ci.yml)。生成的路由树由工具维护，修改路由时编辑源文件。
 
 [离线核对入口](../../packages/database/src/reconcile.ts)只连接已有数据库。[证据校验](../../packages/database/src/planning/reconciliation.ts)复用同一封存结算逻辑，详见[操作条件](../onboarding/platforms.md#live-连接与费用核对)。
+
+## 研究执行
+
+[研究工作区](../../apps/web/src/features/research/)使用[共享契约](../../packages/planning/src/research.ts)。[同源入口](../../apps/web/src/server/research.server.ts)连接[应用服务](../../packages/database/src/research.ts)与[检索适配器](../../packages/agent-runtime/src/research.ts)。既有包边界保持不变。

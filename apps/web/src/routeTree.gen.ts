@@ -16,8 +16,10 @@ import { Route as ProjectsProjectIdRouteImport } from './routes/projects/$projec
 import { Route as ProjectsNewRouteImport } from './routes/projects/new'
 import { Route as ApiProjectsProjectIdRouteImport } from './routes/api/projects/$projectId'
 import { Route as ProjectsProjectIdPlanningRouteImport } from './routes/projects/$projectId_.planning'
+import { Route as ProjectsProjectIdResearchRouteImport } from './routes/projects/$projectId_.research'
 import { Route as ApiProjectsProjectIdArchiveRouteImport } from './routes/api/projects/$projectId/archive'
 import { Route as ApiProjectsProjectIdPlanningRouteImport } from './routes/api/projects/$projectId/planning'
+import { Route as ApiProjectsProjectIdResearchRouteImport } from './routes/api/projects/$projectId/research'
 import { Route as ApiProjectsProjectIdPlanningQuotesRouteImport } from './routes/api/projects/$projectId/planning/quotes'
 import { Route as ApiProjectsProjectIdPlanningRequestsRequestIdRouteImport } from './routes/api/projects/$projectId/planning/requests/$requestId'
 import { Route as ApiProjectsProjectIdPlanningVersionsConfirmRouteImport } from './routes/api/projects/$projectId/planning/versions/confirm'
@@ -63,6 +65,12 @@ const ProjectsProjectIdPlanningRoute =
     path: '/projects/$projectId/planning',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ProjectsProjectIdResearchRoute =
+  ProjectsProjectIdResearchRouteImport.update({
+    id: '/projects/$projectId_/research',
+    path: '/projects/$projectId/research',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiProjectsProjectIdArchiveRoute =
   ApiProjectsProjectIdArchiveRouteImport.update({
     id: '/archive',
@@ -73,6 +81,12 @@ const ApiProjectsProjectIdPlanningRoute =
   ApiProjectsProjectIdPlanningRouteImport.update({
     id: '/planning',
     path: '/planning',
+    getParentRoute: () => ApiProjectsProjectIdRoute,
+  } as any)
+const ApiProjectsProjectIdResearchRoute =
+  ApiProjectsProjectIdResearchRouteImport.update({
+    id: '/research',
+    path: '/research',
     getParentRoute: () => ApiProjectsProjectIdRoute,
   } as any)
 const ApiProjectsProjectIdPlanningQuotesRoute =
@@ -132,8 +146,10 @@ export interface FileRoutesByFullPath {
   '/projects/': typeof ProjectsIndexRoute
   '/api/projects/$projectId': typeof ApiProjectsProjectIdRouteWithChildren
   '/projects/$projectId/planning': typeof ProjectsProjectIdPlanningRoute
+  '/projects/$projectId/research': typeof ProjectsProjectIdResearchRoute
   '/api/projects/$projectId/archive': typeof ApiProjectsProjectIdArchiveRoute
   '/api/projects/$projectId/planning': typeof ApiProjectsProjectIdPlanningRouteWithChildren
+  '/api/projects/$projectId/research': typeof ApiProjectsProjectIdResearchRoute
   '/api/projects/$projectId/planning/quotes': typeof ApiProjectsProjectIdPlanningQuotesRouteWithChildren
   '/api/projects/$projectId/planning/requests/$requestId': typeof ApiProjectsProjectIdPlanningRequestsRequestIdRouteWithChildren
   '/api/projects/$projectId/planning/versions/confirm': typeof ApiProjectsProjectIdPlanningVersionsConfirmRoute
@@ -151,8 +167,10 @@ export interface FileRoutesByTo {
   '/projects': typeof ProjectsIndexRoute
   '/api/projects/$projectId': typeof ApiProjectsProjectIdRouteWithChildren
   '/projects/$projectId/planning': typeof ProjectsProjectIdPlanningRoute
+  '/projects/$projectId/research': typeof ProjectsProjectIdResearchRoute
   '/api/projects/$projectId/archive': typeof ApiProjectsProjectIdArchiveRoute
   '/api/projects/$projectId/planning': typeof ApiProjectsProjectIdPlanningRouteWithChildren
+  '/api/projects/$projectId/research': typeof ApiProjectsProjectIdResearchRoute
   '/api/projects/$projectId/planning/quotes': typeof ApiProjectsProjectIdPlanningQuotesRouteWithChildren
   '/api/projects/$projectId/planning/requests/$requestId': typeof ApiProjectsProjectIdPlanningRequestsRequestIdRouteWithChildren
   '/api/projects/$projectId/planning/versions/confirm': typeof ApiProjectsProjectIdPlanningVersionsConfirmRoute
@@ -171,8 +189,10 @@ export interface FileRoutesById {
   '/projects/': typeof ProjectsIndexRoute
   '/api/projects/$projectId': typeof ApiProjectsProjectIdRouteWithChildren
   '/projects/$projectId_/planning': typeof ProjectsProjectIdPlanningRoute
+  '/projects/$projectId_/research': typeof ProjectsProjectIdResearchRoute
   '/api/projects/$projectId/archive': typeof ApiProjectsProjectIdArchiveRoute
   '/api/projects/$projectId/planning': typeof ApiProjectsProjectIdPlanningRouteWithChildren
+  '/api/projects/$projectId/research': typeof ApiProjectsProjectIdResearchRoute
   '/api/projects/$projectId/planning/quotes': typeof ApiProjectsProjectIdPlanningQuotesRouteWithChildren
   '/api/projects/$projectId/planning/requests/$requestId': typeof ApiProjectsProjectIdPlanningRequestsRequestIdRouteWithChildren
   '/api/projects/$projectId/planning/versions/confirm': typeof ApiProjectsProjectIdPlanningVersionsConfirmRoute
@@ -192,8 +212,10 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/api/projects/$projectId'
     | '/projects/$projectId/planning'
+    | '/projects/$projectId/research'
     | '/api/projects/$projectId/archive'
     | '/api/projects/$projectId/planning'
+    | '/api/projects/$projectId/research'
     | '/api/projects/$projectId/planning/quotes'
     | '/api/projects/$projectId/planning/requests/$requestId'
     | '/api/projects/$projectId/planning/versions/confirm'
@@ -211,8 +233,10 @@ export interface FileRouteTypes {
     | '/projects'
     | '/api/projects/$projectId'
     | '/projects/$projectId/planning'
+    | '/projects/$projectId/research'
     | '/api/projects/$projectId/archive'
     | '/api/projects/$projectId/planning'
+    | '/api/projects/$projectId/research'
     | '/api/projects/$projectId/planning/quotes'
     | '/api/projects/$projectId/planning/requests/$requestId'
     | '/api/projects/$projectId/planning/versions/confirm'
@@ -230,8 +254,10 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/api/projects/$projectId'
     | '/projects/$projectId_/planning'
+    | '/projects/$projectId_/research'
     | '/api/projects/$projectId/archive'
     | '/api/projects/$projectId/planning'
+    | '/api/projects/$projectId/research'
     | '/api/projects/$projectId/planning/quotes'
     | '/api/projects/$projectId/planning/requests/$requestId'
     | '/api/projects/$projectId/planning/versions/confirm'
@@ -249,6 +275,7 @@ export interface RootRouteChildren {
   ProjectsNewRoute: typeof ProjectsNewRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ProjectsProjectIdPlanningRoute: typeof ProjectsProjectIdPlanningRoute
+  ProjectsProjectIdResearchRoute: typeof ProjectsProjectIdResearchRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -302,6 +329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdPlanningRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/$projectId_/research': {
+      id: '/projects/$projectId_/research'
+      path: '/projects/$projectId/research'
+      fullPath: '/projects/$projectId/research'
+      preLoaderRoute: typeof ProjectsProjectIdResearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/projects/$projectId/archive': {
       id: '/api/projects/$projectId/archive'
       path: '/archive'
@@ -314,6 +348,13 @@ declare module '@tanstack/react-router' {
       path: '/planning'
       fullPath: '/api/projects/$projectId/planning'
       preLoaderRoute: typeof ApiProjectsProjectIdPlanningRouteImport
+      parentRoute: typeof ApiProjectsProjectIdRoute
+    }
+    '/api/projects/$projectId/research': {
+      id: '/api/projects/$projectId/research'
+      path: '/research'
+      fullPath: '/api/projects/$projectId/research'
+      preLoaderRoute: typeof ApiProjectsProjectIdResearchRouteImport
       parentRoute: typeof ApiProjectsProjectIdRoute
     }
     '/api/projects/$projectId/planning/quotes': {
@@ -438,12 +479,14 @@ const ApiProjectsProjectIdPlanningRouteWithChildren =
 interface ApiProjectsProjectIdRouteChildren {
   ApiProjectsProjectIdArchiveRoute: typeof ApiProjectsProjectIdArchiveRoute
   ApiProjectsProjectIdPlanningRoute: typeof ApiProjectsProjectIdPlanningRouteWithChildren
+  ApiProjectsProjectIdResearchRoute: typeof ApiProjectsProjectIdResearchRoute
 }
 
 const ApiProjectsProjectIdRouteChildren: ApiProjectsProjectIdRouteChildren = {
   ApiProjectsProjectIdArchiveRoute: ApiProjectsProjectIdArchiveRoute,
   ApiProjectsProjectIdPlanningRoute:
     ApiProjectsProjectIdPlanningRouteWithChildren,
+  ApiProjectsProjectIdResearchRoute: ApiProjectsProjectIdResearchRoute,
 }
 
 const ApiProjectsProjectIdRouteWithChildren =
@@ -468,6 +511,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsNewRoute: ProjectsNewRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ProjectsProjectIdPlanningRoute: ProjectsProjectIdPlanningRoute,
+  ProjectsProjectIdResearchRoute: ProjectsProjectIdResearchRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

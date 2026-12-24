@@ -1,6 +1,6 @@
 # 第一次接手 ResearchOS
 
-先看[产品愿景](../../specs/product/vision.md)和[路线图末尾的交付进度](../../specs/product/roadmap.md#spec-002a-进度)。当前可以在本机管理项目和已有计划。[SPEC-002A](../../specs/002-research-planning/002a-api-key/spec.md)已在通过验收的本机环境启用 API Key 规划通道，每次生成仍需确认报价。未配置时默认关闭。先看[合成演练与准入](../../specs/002-research-planning/002a-api-key/quickstart.md)，本地试用无需密钥。研究执行仍在路线图中。术语不清时查[领域词汇](../../specs/product/glossary.md)。
+先看[产品愿景](../../specs/product/vision.md)和[路线图末尾的交付进度](../../specs/product/roadmap.md#spec-002a-进度)。当前可以在本机管理项目和已有计划。[SPEC-002A](../../specs/002-research-planning/002a-api-key/spec.md)已在通过验收的本机环境启用 API Key 规划通道，每次生成仍需确认报价。未配置时默认关闭。先看[合成演练与准入](../../specs/002-research-planning/002a-api-key/quickstart.md)，本地试用无需密钥。确认计划后可前往[研究执行](research.md)。术语不清时查[领域词汇](../../specs/product/glossary.md)。
 
 在 Mac、Windows 或 Linux 上开发时先看[开发容器、Mock 与 Live](platforms.md)。[002B 验收记录](../../specs/002b-cross-platform/quickstart.md)列出实际验证边界。
 

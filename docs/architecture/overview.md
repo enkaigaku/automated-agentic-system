@@ -9,6 +9,10 @@ flowchart TD
   end
   subgraph Node[本机 Node.js]
     HTTP[apps/web<br/>同源路由与服务端入口] --> DB[packages/database<br/>事务与回执]
+    HTTP --> Run[按计划版本核对研究授权]
+    Run --> DB
+    Run --> Search[本地检索或公开导语]
+    Search -.->|显式选择语言及检索词| Wiki[维基百科]
     HTTP --> Worker[按项目调度的规划任务]
     Worker --> DB
     DB --> Projects[packages/projects<br/>项目校验]
