@@ -195,7 +195,9 @@ function Launch({
       <small>
         {tool === 'local'
           ? '仅在本机处理，不发送数据。'
-          : '仅向 ' + tool + '.wikipedia.org 发送以上检索词，读取公开导语。'}
+          : tool === 'learn'
+            ? '仅向 learn.microsoft.com 发送以上检索词，通过 MCP 调用 microsoft_docs_search，读取公开文档摘录。'
+            : '仅向 ' + tool + '.wikipedia.org 发送以上检索词，读取公开导语。'}
         最多 {tasks.length} 次检索，共 0 日元。未授权其他工具。
       </small>
       <label className="research-check">
@@ -223,6 +225,7 @@ const labels = {
   declined: '已拒绝',
   withdrawn: '已撤回',
   expired: '已过期',
+  revoked: '已撤销访问',
   paused: '已暂停',
   running: '执行中',
   cancelled: '已取消',
@@ -291,6 +294,15 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
           取消运行
         </button>
       )}
+      {r.grant.tool === 'learn' && ['running', 'paused', 'interrupted'].includes(r.state) && (
+        <button
+          className="secondary"
+          disabled={busy}
+          onClick={() => void send({ op: 'revoke', runId: r.id })}
+        >
+          撤销 MCP 访问
+        </button>
+      )}
       {r.tasks.map((t) => (
         <div className="research-line" key={t.id}>
           <span>{t.action}</span>
@@ -306,6 +318,12 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
       <details>
         <summary>运行记录</summary>
         <small>{r.id}</small>
+        {r.grant.tool === 'learn' && <p>learn.microsoft.com/api/mcp · microsoft_docs_search</p>}
+        {r.tasks.map((t) => (
+          <p key={t.id}>
+            {t.action} · {t.query}
+          </p>
+        ))}
         {r.events.map((e) => (
           <p key={e.id}>
             {time(new Date(e.at).toISOString())} · {r.tasks.find((t) => t.id === e.task)?.action} ·{' '}

@@ -43,3 +43,5 @@
 [会话适配器](../../packages/agent-runtime/src/sessions.ts)按项目和运行核对最近事件。内存缓存只含标识，SQLite 保存可恢复业务状态。
 
 [审批面板](../../apps/web/src/features/research/Approvals.tsx)通过研究服务处理待审记录。迁移 0005 保存项目预算调整的原版本、时间、前后金额与命令标识。
+
+[Learn MCP](../../packages/agent-runtime/src/learn.ts)使用固定的只读文档搜索。外发前检查撤销状态，会话标识仅留在同一次检索的内存，响应按[读取限额](../../packages/agent-runtime/src/public-response.ts)解析。

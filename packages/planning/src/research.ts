@@ -22,7 +22,7 @@ export const sourceSchema = z.strictObject({
 
 export type Source = z.infer<typeof sourceSchema>
 
-export const toolSchema = z.enum(['local', 'zh', 'ja', 'en'])
+export const toolSchema = z.enum(['local', 'learn', 'zh', 'ja', 'en'])
 
 export const startSchema = z.strictObject({
   op: z.literal('start'),
@@ -39,6 +39,7 @@ export const startSchema = z.strictObject({
 
 export const researchCommand = z.discriminatedUnion('op', [
   startSchema,
+  z.strictObject({ op: z.literal('revoke'), runId: z.uuid() }),
   z.strictObject({
     op: z.literal('decide'),
     runId: z.uuid(),
@@ -82,6 +83,7 @@ export const researchRun = z.strictObject({
     'declined',
     'withdrawn',
     'expired',
+    'revoked',
     'paused',
     'running',
     'completed',
@@ -168,6 +170,7 @@ export type ResearchProvider = {
     query: string,
     sources: Source[],
     signal: AbortSignal,
+    allowed?: () => boolean,
   ) => Promise<unknown>
 }
 

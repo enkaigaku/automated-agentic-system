@@ -1,3 +1,5 @@
+import { searchLearn } from './learn'
+import { boundedText } from './public-response'
 import { sessionCache } from './sessions'
 import { z } from 'zod'
 import { toolSchema, type ResearchProvider } from '@research/planning'
@@ -14,29 +16,17 @@ const reply = z.object({
 })
 
 export async function readPublic(response: Response) {
-  if (!response.ok || !response.body) throw Error()
-  const reader = response.body.getReader()
-  let value = '',
-    total = 0
-  const decoder = new TextDecoder('utf-8', { fatal: true })
-  try {
-    while (true) {
-      const next = await reader.read()
-      if (next.done) break
-      total += next.value.length
-      if (total > 524288) throw Error()
-      value += decoder.decode(next.value, { stream: true })
-    }
-    return JSON.parse(value + decoder.decode()) as unknown
-  } finally {
-    await reader.cancel()
-  }
+  return JSON.parse(await boundedText(response)) as unknown
 }
 
 export const localResearch: ResearchProvider = {
   price: 0,
   sessions: sessionCache(),
-  async search(tool, query, sources, signal) {
+  async search(tool, query, sources, signal, allowed) {
+    if (tool === 'learn') {
+      if (!allowed) throw Error()
+      return searchLearn(query, signal, allowed)
+    }
     toolSchema.parse(tool)
     if (tool === 'local') {
       const terms = query
