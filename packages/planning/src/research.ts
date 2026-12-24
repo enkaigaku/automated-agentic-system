@@ -1,3 +1,4 @@
+import { reportSchema } from './report'
 import { z } from 'zod'
 import { basisSchema, planBasisSchema, planSchema } from './contracts'
 
@@ -43,6 +44,7 @@ export const researchCommand = z.discriminatedUnion('op', [
 export const resultSchema = z.array(sourceSchema).max(30)
 
 export const researchRun = z.strictObject({
+  report: reportSchema.optional(),
   id: z.uuid(),
   projectId: z.uuid(),
   plan: planSchema,

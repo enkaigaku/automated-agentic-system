@@ -70,3 +70,5 @@
 [SPEC-004 证据管理](../specs/004-evidence/tasks.md) AC-01 至 AC-03。执行 pnpm exec vitest run tests/planning/evidence-library.test.ts 与 pnpm exec playwright test tests/e2e/research.spec.ts。重点核对合并重复采集、识别转载、从项目回溯原文。
 
 [SPEC-005 事实核查](../specs/005-fact-checking/tasks.md) AC-01 至 AC-03。执行 pnpm exec vitest run tests/planning/checker.test.ts 与 pnpm exec playwright test tests/e2e/research.spec.ts。重点核对绑定问题和原始来源、提取主张并比较口径、标明缺口。
+
+[SPEC-006 报告生成](../specs/006-reports/tasks.md) AC-01 至 AC-03。执行 pnpm exec vitest run tests/planning/report.test.ts 与 pnpm exec playwright test tests/e2e/research.spec.ts。重点核对生成有界报告、保留报告历史、复验 MVP。

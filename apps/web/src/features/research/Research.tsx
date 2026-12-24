@@ -1,3 +1,4 @@
+import { Report } from './Report'
 import { Checks } from './Checks'
 import { useState, useEffect, useRef } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -267,6 +268,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
           </p>
         ))}
       </details>
+      <Report run={r} />
       <Checks r={r} />
       <EvidenceList r={r} />
     </article>
