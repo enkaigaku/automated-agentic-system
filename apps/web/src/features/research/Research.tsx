@@ -1,3 +1,4 @@
+import { Approvals, tools } from './Approvals'
 import { Report } from './Report'
 import { Checks } from './Checks'
 import { useState, useEffect, useRef } from 'react'
@@ -37,7 +38,7 @@ export async function loadResearch(id: string, command?: unknown) {
 
 type Send = (body?: unknown) => Promise<void>
 const blank: Source = { title: '', url: '', text: '', locator: '' }
-const tools = { local: '本地摘录', zh: '中文维基百科', en: '英文维基百科', ja: '日文维基百科' }
+
 function Launch({
   view,
   plan,
@@ -66,6 +67,7 @@ function Launch({
         e.preventDefault()
         void send({
           op: 'start',
+          review: e.nativeEvent.submitter?.id === 'submit-approval' ? true : undefined,
           basis: view.basis,
           runId,
           tool,
@@ -209,11 +211,18 @@ function Launch({
         <Play size={16} />
         启动研究
       </button>
+      <button id="submit-approval" className="secondary" disabled={busy || !consent}>
+        提交待审批
+      </button>
     </form>
   )
 }
 
 const labels = {
+  pending: '待审批',
+  declined: '已拒绝',
+  withdrawn: '已撤回',
+  expired: '已过期',
   paused: '已暂停',
   running: '执行中',
   cancelled: '已取消',
@@ -390,14 +399,17 @@ export function Research({ id, initial }: { id: string; initial: ResearchView })
               <small>启动后可在这里查看进度、费用和已保存的资料。</small>
             </div>
           )}
-          {view.runs.map((r) => (
-            <History key={r.id} r={r} send={send} busy={busy} />
-          ))}
+          {view.runs
+            .filter((r) => !r.grant.review || r.decision?.choice === 'approve')
+            .map((r) => (
+              <History key={r.id} r={r} send={send} busy={busy} />
+            ))}
         </section>
         <aside>
           <Link className="back" to="/projects/$projectId/planning" params={{ projectId: id }}>
             查看研究规划 →
           </Link>
+          <Approvals key={view.basis.projectVersion} view={view} busy={busy} send={send} />
           {view.archived ? (
             <p>已归档，仅可查阅历史记录。</p>
           ) : !view.plan ? (

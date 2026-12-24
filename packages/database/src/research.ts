@@ -11,8 +11,8 @@ import {
   type ResearchProvider,
 } from '@research/planning'
 import type { Database } from './open'
-import { researchRuns as runs } from './schema'
-import { digest, project, readPlanning, type Store } from './planning/storage'
+import { projects, budgetChanges, researchRuns as runs } from './schema'
+import { invalidate, digest, project, readPlanning, type Store } from './planning/storage'
 
 const unavailable = { enabled: false as const, reason: '独立执行' }
 const timeout = 15000
@@ -33,7 +33,8 @@ function unpack(row: typeof runs.$inferSelect) {
 }
 function save(tx: Store, r: Run, now: number) {
   r.updated = now
-  if (r.state !== 'running' && !r.report) r.report = tryReport(r)
+  if (r.state !== 'running' && !r.report && (!r.grant.review || r.decision?.choice === 'approve'))
+    r.report = tryReport(r)
   tx.update(runs)
     .set({ snapshot: JSON.stringify(researchRun.parse(r)), spent: r.spent })
     .where(eq(runs.id, r.id))
@@ -235,6 +236,11 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
     work.add(promise)
   }
   function expire(tx: Store | null, r: Run) {
+    if (r.state === 'pending' && clock() >= r.created + 900000) {
+      r.decision = { choice: 'expire', at: r.created + 900000 }
+      r.state = 'expired'
+      if (tx) save(tx, r, clock())
+    }
     if (r.state === 'running' && clock() - r.updated > timeout + 5000) {
       r.state = 'interrupted'
       r.reason = '运行中断，已保留上次检查点'
@@ -253,6 +259,20 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         basis: o.basis,
         plan,
         available: o.budget.availableJpy,
+        total: p.budgetJpy,
+        changes: tx
+          .select()
+          .from(budgetChanges)
+          .where(eq(budgetChanges.projectId, id))
+          .orderBy(desc(budgetChanges.version))
+          .all(),
+        planning: o.requests.map((q) => ({
+          id: q.requestId,
+          decision: q.decision,
+          at: q.authorizedAt,
+          cost: q.settledJpy,
+          limit: q.quote.softLimitJpy,
+        })),
         runs: rows,
         unreadable,
       })
@@ -271,6 +291,59 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       } else {
         if (project(tx, id).archivedAt !== null) throw new ResearchError('项目已归档，仅可查阅')
         for (const r of all(tx, id)) expire(tx, r)
+      }
+      if (cmd.op === 'budget') {
+        const prev = tx.select().from(budgetChanges).where(eq(budgetChanges.id, rid)).get()
+        if (prev) {
+          if (prev.projectId !== id || prev.version !== cmd.version || prev.amount !== cmd.amount)
+            throw new ResearchError('调整标识已使用')
+          return false
+        }
+        const { p, o } = current(tx, id)
+        if (
+          p.archivedAt !== null ||
+          p.version !== cmd.version ||
+          all(tx, id).some((r) => ['running', 'paused', 'interrupted'].includes(r.state))
+        )
+          throw new ResearchError('请先结束未完成的运行并刷新项目')
+        if (cmd.amount < o.budget.settledJpy + o.budget.reservedJpy || cmd.amount === p.budgetJpy)
+          throw new ResearchError('请填写新的预算，不能低于已用及预留金额之和')
+        const at = Math.max(clock(), p.updatedAt + 1)
+        tx.update(projects)
+          .set({ budgetJpy: cmd.amount, version: p.version + 1, updatedAt: at })
+          .where(eq(projects.id, id))
+          .run()
+        invalidate(tx, id, new Date(at).toISOString())
+        tx.insert(budgetChanges)
+          .values({
+            id: rid,
+            projectId: id,
+            prior: p.budgetJpy,
+            amount: cmd.amount,
+            version: cmd.version,
+            at,
+          })
+          .run()
+        return false
+      }
+      if (cmd.op === 'decide') {
+        const r = get(tx, id, rid)
+        expire(tx, r)
+        if (r.state !== 'pending') return false
+        if (project(tx, id).archivedAt !== null) throw new ResearchError('项目已归档')
+        r.decision = { choice: cmd.choice, at: clock() }
+        if (cmd.choice !== 'approve') {
+          r.state = cmd.choice === 'reject' ? 'declined' : 'withdrawn'
+          save(tx, r, clock())
+          return false
+        }
+        const reason = check(tx, r)
+        if (reason) throw new ResearchError(reason)
+        if (all(tx, id).some((x) => x.state === 'running'))
+          throw new ResearchError('已有运行正在执行')
+        r.state = 'running'
+        save(tx, r, clock())
+        return 0
       }
       if (cmd.op === 'resume') {
         const r = get(tx, id, rid)
@@ -341,7 +414,8 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         projectId: id,
         plan,
         grant: cmd,
-        state: 'running',
+        state: cmd.review ? 'pending' : 'running',
+        decision: cmd.review ? undefined : { choice: 'approve', at: now },
         reason: '',
         created: now,
         updated: now,
@@ -369,7 +443,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
           spent: 0,
         })
         .run()
-      return 0
+      return cmd.review ? false : 0
     })
     if (start !== false) launch(id, rid, start)
     if ((cmd.op === 'cancel' || cmd.op === 'pause') && get(db, id, rid).round === cmd.round)

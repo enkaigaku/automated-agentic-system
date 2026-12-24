@@ -74,3 +74,5 @@
 [SPEC-006 报告生成](../specs/006-reports/tasks.md) AC-01 至 AC-03。执行 pnpm exec vitest run tests/planning/report.test.ts 与 pnpm exec playwright test tests/e2e/research.spec.ts。重点核对生成有界报告、保留报告历史、复验 MVP。
 
 [SPEC-007 暂停与恢复](../specs/007-resume/tasks.md) AC-01 至 AC-03。执行 pnpm exec vitest run tests/planning/resume-run.test.ts 与 pnpm exec playwright test tests/e2e/research.spec.ts。重点核对持久化暂停、跨会话恢复、拒绝过期授权。
+
+[SPEC-008 审批与预算管理](../specs/008-approvals/tasks.md) AC-01 至 AC-03。执行 pnpm exec vitest run tests/planning/approvals.test.ts 与 pnpm exec playwright test tests/e2e/research.spec.ts。重点核对先审后执行、集中展示决策、调整日元预算。
