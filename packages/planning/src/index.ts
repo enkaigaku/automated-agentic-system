@@ -11,3 +11,5 @@ export * from './research'
 export * from './evidence'
 
 export * from './checker'
+
+export * from './report'
