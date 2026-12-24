@@ -112,3 +112,45 @@ it('010 AC-02 双路在途归档后不采纳迟到结果', async () => {
   await run.idle()
   expect(run.read(id).runs[0]).toMatchObject({ state: 'blocked', calls: 2, records: [] })
 })
+
+it('010 AC-02 双路取消拒绝两路迟到结果', async () => {
+  const { id, run, start } = await trial()
+  run.command(id, { ...start, parallel: true, queries: ['人口', '人口'] })
+  run.command(id, { op: 'cancel', runId: start.runId, round: 0 })
+  await run.idle()
+  const result = run.read(id).runs[0]
+  expect(result).toMatchObject({ state: 'cancelled', records: [], calls: 2 })
+  expect(result.events.map((e) => e.kind)).toEqual(['permit', 'permit'])
+})
+
+it.each([
+  [5, 3],
+  [7, 6],
+])('010 AC-02 固定费率差一日元边界 %i', async (limit, spent) => {
+  const { id, db, start } = await trial()
+  const app = researchService(db, { ...localResearch, price: 3 })
+  app.command(id, { ...start, parallel: true, price: 3, limit })
+  await app.idle()
+  expect(app.read(id).runs[0]).toMatchObject({
+    spent,
+    calls: spent / 3,
+    state: spent === 3 ? 'blocked' : 'completed',
+  })
+  expect(app.read(id).available).toBe(4982 - spent)
+})
+
+it('010 AC-03 计划变更后拒绝原授权重试', async () => {
+  const { id, db, start, plan } = await trial()
+  const app = researchService(db, { price: 0, search: () => Promise.reject(Error()) })
+  app.command(id, { ...start, parallel: true })
+  await app.idle()
+  const prior = app.read(id).runs[0]
+  expect(prior.state).toBe('partial')
+  const { content } = plan.read(id).versions[0]
+  content.questions[0].question = '变更后的研究问题'
+  plan.write(id, crypto.randomUUID(), 'save', { basis: plan.read(id).basis, content })
+  expect(() =>
+    app.command(id, { op: 'retry', runId: start.runId, round: 0, consent: true }),
+  ).toThrow(/失效/)
+  expect(app.read(id).runs[0]).toEqual(prior)
+})
