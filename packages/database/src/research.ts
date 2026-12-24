@@ -237,8 +237,14 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
     const cmd = parsed.data
     const rid = cmd.runId
     const start = atomic((tx) => {
-      if (project(tx, id).archivedAt !== null) throw new ResearchError('项目已归档，仅可查阅')
-      for (const r of all(tx, id)) expire(tx, r)
+      if (cmd.op === 'cancel') {
+        // A stop signal only depends on its own run, even after archive.
+        const target = get(tx, id, rid)
+        if (project(tx, id).archivedAt !== null && target.state !== 'running') return false
+      } else {
+        if (project(tx, id).archivedAt !== null) throw new ResearchError('项目已归档，仅可查阅')
+        for (const r of all(tx, id)) expire(tx, r)
+      }
       if (cmd.op === 'cancel') {
         const r = get(tx, id, rid)
         if (r.state === 'running') {

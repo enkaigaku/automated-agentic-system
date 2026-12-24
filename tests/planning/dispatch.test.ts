@@ -10,7 +10,6 @@ it.each(['archive', 'edit'])('003 AC-01 拒绝失效后的在途结果 %s', asyn
   const expectedVersion = start.basis.projectVersion
   if (action === 'archive') {
     writeProject(db, { action: 'archive', target: id, body: { expectedVersion }, key: key() })
-    expect(() => run.command(id, { op: 'cancel', runId: start.runId })).toThrow()
   } else
     writeProject(db, {
       action: 'update',
@@ -83,3 +82,31 @@ it('003 AC-03 公开来源拒绝过大、无效编码、错误或重定向', asy
     fake.mockRestore()
   }
 })
+
+it.each(['corrupt', 'archived'])(
+  '003 AC-03 其他记录损坏或归档时仍能停止在途调用 %s',
+  async (scenario) => {
+    const { db, id, start, run } = await trial()
+    run.command(id, start)
+    await run.idle()
+    const next = key()
+    run.command(id, { ...start, runId: next })
+    if (scenario === 'corrupt')
+      db.$client.prepare("UPDATE research_runs SET snapshot='bad' WHERE id=?").run(start.runId)
+    else
+      writeProject(db, {
+        action: 'archive',
+        target: id,
+        body: { expectedVersion: start.basis.projectVersion },
+        key: key(),
+      })
+    run.command(id, { op: 'cancel', runId: next })
+    await run.idle()
+    expect(run.read(id).runs.find((r) => r.id === next)).toMatchObject({
+      state: 'cancelled',
+      calls: 1,
+      records: [],
+    })
+    expect(() => run.command(id, { ...start, runId: key() })).toThrow()
+  },
+)

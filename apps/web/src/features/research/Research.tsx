@@ -241,7 +241,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
         {r.events.map((e) => (
           <p key={e.id}>
             {time(new Date(e.at).toISOString())} · {r.tasks.find((t) => t.id === e.task)?.action} ·{' '}
-            {{ saved: '保存', permit: '许可', denied: '拦截', error: '失败' }[e.kind]}
+            {{ saved: '保存', permit: '许可', denied: '指令样式文本', error: '失败' }[e.kind]}
           </p>
         ))}
       </details>
