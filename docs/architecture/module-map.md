@@ -41,3 +41,5 @@
 [写作角色](../../packages/planning/src/report.ts)只使用任务证据和核查结果，报告在提交结束状态时尝试保存。只读请求发现超时或缺少报告时由页面临时生成，写作失败不阻止运行停止和记账。
 
 [会话适配器](../../packages/agent-runtime/src/sessions.ts)按项目和运行核对最近事件。内存缓存只含标识，SQLite 保存可恢复业务状态。
+
+[审批面板](../../apps/web/src/features/research/Approvals.tsx)通过研究服务处理待审记录。迁移 0005 保存项目预算调整的原版本、时间、前后金额与命令标识。

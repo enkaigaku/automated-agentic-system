@@ -26,6 +26,7 @@ export const toolSchema = z.enum(['local', 'zh', 'ja', 'en'])
 
 export const startSchema = z.strictObject({
   op: z.literal('start'),
+  review: z.literal(true).optional(),
   runId: z.uuid(),
   basis: planBasisSchema,
   tool: toolSchema,
@@ -38,6 +39,17 @@ export const startSchema = z.strictObject({
 
 export const researchCommand = z.discriminatedUnion('op', [
   startSchema,
+  z.strictObject({
+    op: z.literal('decide'),
+    runId: z.uuid(),
+    choice: z.enum(['approve', 'reject', 'withdraw']),
+  }),
+  z.strictObject({
+    op: z.literal('budget'),
+    runId: z.uuid(),
+    version: z.int().positive(),
+    amount: money.positive(),
+  }),
   z.strictObject({
     op: z.literal('cancel'),
     runId: z.uuid(),
@@ -62,7 +74,14 @@ export const researchRun = z.strictObject({
   grant: startSchema,
   round: z.int().nonnegative().default(0),
   recovery: z.enum(['session', 'checkpoint']).optional(),
+  decision: z
+    .strictObject({ choice: z.enum(['approve', 'reject', 'withdraw', 'expire']), at: z.int() })
+    .optional(),
   state: z.enum([
+    'pending',
+    'declined',
+    'withdrawn',
+    'expired',
     'paused',
     'running',
     'completed',
@@ -110,6 +129,26 @@ export const researchView = z.strictObject({
   basis: basisSchema,
   plan: planSchema.nullable(),
   available: money.nullable(),
+  total: money.nullable(),
+  changes: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      projectId: z.uuid(),
+      version: z.int(),
+      prior: money.nullable(),
+      amount: money,
+      at: z.int(),
+    }),
+  ),
+  planning: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      decision: z.enum(['authorized', 'revoked', 'invalidated']),
+      cost: money.nullable(),
+      at: z.string(),
+      limit: money,
+    }),
+  ),
   runs: z.array(researchRun),
   unreadable: z.array(z.string()),
 })

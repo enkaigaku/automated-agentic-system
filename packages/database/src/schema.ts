@@ -272,3 +272,21 @@ export const researchRuns = sqliteTable(
     check('research_money', sql`${t.spent}>=0`),
   ],
 )
+
+export const budgetChanges = sqliteTable(
+  'research_budget_changes',
+  {
+    id: text().primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id),
+    version: integer().notNull(),
+    prior: integer(),
+    amount: integer().notNull(),
+    at: integer().notNull(),
+  },
+  (t) => [
+    unique().on(t.projectId, t.version),
+    check('research_change_valid', sql`${t.amount} BETWEEN 1 AND 999999999`),
+  ],
+)
