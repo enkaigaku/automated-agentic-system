@@ -205,3 +205,27 @@ it('002A AC-07 从 0002 迁移保留原表，失败后可重试', async () => {
     current.$client.close()
   }
 })
+
+it('003 AC-02 从 0003 升级后保留项目，运行表可用', () => {
+  const { dir } = tempDatabase()
+  const migrations = join(dir, 'before'),
+    old = join(dir, 'data')
+  mkdirSync(join(migrations, 'meta'), { recursive: true })
+  const entries = journal.entries.slice(0, 4)
+  for (const { tag } of entries)
+    copyFileSync(
+      join(import.meta.dirname, '../../packages/database/drizzle', tag + '.sql'),
+      join(migrations, tag + '.sql'),
+    )
+  writeFileSync(join(migrations, 'meta/_journal.json'), JSON.stringify({ ...journal, entries }))
+  const first = openDatabase(old, migrations)
+  const { projectId } = writeProject(first, create())
+  first.$client.close()
+  const current = openDatabase(old)
+  try {
+    expect(getProject(current, projectId)).toBeTruthy()
+    expect(current.$client.prepare('SELECT id FROM research_runs').all()).toEqual([])
+  } finally {
+    current.$client.close()
+  }
+})

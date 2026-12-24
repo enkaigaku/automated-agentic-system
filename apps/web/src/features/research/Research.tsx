@@ -233,7 +233,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
         </div>
       ))}
       {r.events.some((e) => e.kind === 'denied') && (
-        <p role="status">已隔离资料中的可疑指令，未授予工具权限。</p>
+        <p role="status">资料含类似指令的文字，仅作为文本保存，未授予工具权限。</p>
       )}
       <details>
         <summary>运行记录</summary>
@@ -283,16 +283,24 @@ export function Research({ id, initial }: { id: string; initial: ResearchView })
   useEffect(() => {
     if (!running || busy) return
     let stopped = false
-    const timer = setTimeout(() => {
+    let timer: ReturnType<typeof setTimeout>
+    function poll() {
       const n = ++seq.current
       void loadResearch(id)
         .then((v) => {
-          if (!stopped && n === seq.current) set(v)
+          if (!stopped && n === seq.current) {
+            set(v)
+            warn('')
+          }
         })
         .catch(() => {
-          if (!stopped) warn('连接中断，请刷新核对。')
+          if (!stopped && n === seq.current) {
+            warn('连接中断，正在重试。')
+            timer = setTimeout(poll, 2200)
+          }
         })
-    }, 1200)
+    }
+    timer = setTimeout(poll, 1200)
     return () => {
       stopped = true
       clearTimeout(timer)
@@ -311,6 +319,9 @@ export function Research({ id, initial }: { id: string; initial: ResearchView })
           刷新
         </button>
       </div>
+      {!!view.unreadable.length && (
+        <p role="alert">以下记录受损，请检查备份后再启动研究。{view.unreadable.join('、')}</p>
+      )}
       {error && <p role="alert">{error}</p>}
       <div className="research-grid">
         <section>

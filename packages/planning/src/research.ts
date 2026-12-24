@@ -88,6 +88,7 @@ export const researchView = z.strictObject({
   plan: planSchema.nullable(),
   available: money.nullable(),
   runs: z.array(researchRun),
+  unreadable: z.array(z.string()),
 })
 
 export type ResearchView = z.infer<typeof researchView>

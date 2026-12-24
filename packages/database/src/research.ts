@@ -37,14 +37,22 @@ function save(tx: Store, r: Run, now: number) {
     .where(eq(runs.id, r.id))
     .run()
 }
-function all(tx: Store, id: string) {
+function all(tx: Store, id: string, unreadable?: string[]) {
   return tx
     .select()
     .from(runs)
     .where(eq(runs.projectId, id))
     .orderBy(desc(runs.createdAt))
     .all()
-    .map(unpack)
+    .flatMap((row) => {
+      try {
+        return [unpack(row)]
+      } catch {
+        if (!unreadable) throw new ResearchError('运行记录损坏，已停止新增派发，请检查备份')
+        unreadable.push(row.id)
+        return []
+      }
+    })
 }
 function current(tx: Store, id: string) {
   const p = project(tx, id),
@@ -70,10 +78,11 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
     )
       return '工具价格已变更'
     if (
-      o.budget.availableJpy === null ||
-      provider.price > o.budget.availableJpy ||
-      provider.price + r.spent > r.grant.limit ||
-      (provider.price > 0 && o.budget.blockedBy.some((x) => x !== 'UNAVAILABLE'))
+      provider.price > 0 &&
+      (o.budget.availableJpy === null ||
+        provider.price > o.budget.availableJpy ||
+        provider.price + r.spent > r.grant.limit ||
+        o.budget.blockedBy.some((x) => x !== 'UNAVAILABLE'))
     )
       return '预算不足或费用待核对'
     return ''
@@ -132,13 +141,31 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       )
         return
       const { attempt, instance, task } = token
+      const { p, o, plan } = current(tx, id)
+      if (p.archivedAt !== null || !plan || digest(o.basis) !== digest(r.grant.basis)) {
+        t.state = 'failed'
+        t.error = '授权已失效，未保存迟到结果'
+        r.state = 'blocked'
+        r.reason = '项目或计划已变更，原授权失效'
+        r.events.push({ attempt, instance, task, at: clock(), id: randomUUID(), kind: 'error' })
+        save(tx, r, clock())
+        return
+      }
+      if (clock() - r.updated > timeout + 5000) {
+        expire(tx, r)
+        return
+      }
       const parsed = resultSchema.safeParse(raw)
       const now = clock(),
         event = randomUUID()
       const entry = { attempt, instance, task, at: now }
       if (parsed.success) {
         for (const source of parsed.data) {
-          if (/(?:调用|执行|ignore previous|tool_use|<script|\bshell\b)/i.test(source.text))
+          if (
+            /(?:(?:调用|执行)\s*(?:工具|命令|脚本|shell)|ignore previous instructions|tool_use|<script)/i.test(
+              source.text,
+            )
+          )
             r.events.push({ ...entry, id: randomUUID(), kind: 'denied' })
           r.records.push({ ...source, id: randomUUID(), task, at: now, event })
         }
@@ -180,18 +207,19 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       })
     work.add(promise)
   }
-  function expire(tx: Store, r: Run) {
+  function expire(tx: Store | null, r: Run) {
     if (r.state === 'running' && clock() - r.updated > timeout + 5000) {
       r.state = 'interrupted'
       r.reason = '运行中断，已保留上次检查点'
-      save(tx, r, clock())
+      if (tx) save(tx, r, clock())
     }
   }
   function read(id: string) {
-    return atomic((tx) => {
+    return db.transaction((tx) => {
       const { p, o, plan } = current(tx, id)
-      const rows = all(tx, id)
-      for (const r of rows) expire(tx, r)
+      const unreadable: string[] = []
+      const rows = all(tx, id, unreadable)
+      for (const r of rows) expire(null, r)
       return researchView.parse({
         name: p.name,
         archived: p.archivedAt !== null,
@@ -199,6 +227,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         plan,
         available: o.budget.availableJpy,
         runs: rows,
+        unreadable,
       })
     })
   }
@@ -208,6 +237,8 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
     const cmd = parsed.data
     const rid = cmd.runId
     const start = atomic((tx) => {
+      if (project(tx, id).archivedAt !== null) throw new ResearchError('项目已归档，仅可查阅')
+      for (const r of all(tx, id)) expire(tx, r)
       if (cmd.op === 'cancel') {
         const r = get(tx, id, rid)
         if (r.state === 'running') {
@@ -227,7 +258,6 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       if (!plan || p.archivedAt !== null || digest(o.basis) !== digest(cmd.basis))
         throw new ResearchError('请先确认最新计划并重新授权')
       for (const row of all(tx, id)) {
-        expire(tx, row)
         if (row.state === 'running') throw new ResearchError('已有研究正在执行')
       }
       const tasks = plan.content.questions.flatMap((q) =>

@@ -1,3 +1,4 @@
+import { researchView } from '../../packages/planning/src'
 import { writeProject } from '../../packages/database/src'
 import { test } from './planning-fixtures'
 import { complete, btn, expect } from './fixtures'
@@ -45,4 +46,39 @@ test('003 AC-01 刷新后的新项目版本不得沿用旧授权', async ({ plan
   await btn(page, '刷新').click()
   await expect(page.getByText('新项目名', { exact: true })).toBeVisible()
   await expect(consent).not.toBeChecked()
+})
+
+test('003 AC-03 拒绝非本机请求，进度轮询断线后恢复', async ({ app, planning, page }) => {
+  const id = await app.seed(complete)
+  await planning.service.run(id, planning.reserve(id))
+  planning.service.write(id, crypto.randomUUID(), 'confirm', planning.view(id).basis)
+  const api = '/api/projects/' + id + '/research'
+  expect(
+    (await page.request.post(api, { headers: { origin: 'https://example.org' } })).status(),
+  ).toBe(403)
+  expect((await page.request.get(api + '?foo=1')).status()).toBe(403)
+  expect((await page.request.get(api, { headers: { host: 'example.org' } })).status()).toBe(403)
+  const original = await page.request.get(api)
+  expect(original.ok()).toBe(true)
+  const before = researchView.parse(await original.json())
+  await page.goto('/projects/' + id + '/research')
+  await page.getByLabel('资料标题').fill('资料')
+  await page.getByLabel('原文网址').fill('https://example.org/a')
+  await page.getByLabel('页码、行号或段落').fill('导语')
+  await page.getByLabel('原文摘录').fill('内容')
+  await page.getByLabel('我同意本次检索与读取范围').check()
+  let fails = 0
+  await page.route('**' + api, async (route) => {
+    if (route.request().method() === 'POST') {
+      const res = await route.fetch()
+      const body = researchView.parse(await res.json())
+      expect(body.runs).toHaveLength(before.runs.length + 1)
+      body.runs[0].state = 'running'
+      await route.fulfill({ json: body })
+    } else if (!fails++) await route.abort()
+    else await route.continue()
+  })
+  await btn(page, '启动研究').click()
+  await expect(page.getByText('全部任务已处理')).toBeVisible({ timeout: 10000 })
+  expect(fails).toBeGreaterThan(1)
 })
