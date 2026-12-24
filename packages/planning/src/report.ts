@@ -63,3 +63,12 @@ export function buildReport(run: Run): z.infer<typeof reportSchema> {
   })
   return reportSchema.parse({ runId: run.id, version: 1, planVersion: run.plan.version, sections })
 }
+
+export function tryReport(run: Run) {
+  try {
+    return buildReport(run)
+  } catch {
+    // An unavailable derived view cannot veto cancellation or settlement.
+    return undefined
+  }
+}

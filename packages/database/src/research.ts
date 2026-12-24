@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { and, desc, eq } from 'drizzle-orm'
 import {
   ResearchError,
-  buildReport,
+  tryReport,
   researchCommand,
   researchRun,
   researchView,
@@ -33,7 +33,7 @@ function unpack(row: typeof runs.$inferSelect) {
 }
 function save(tx: Store, r: Run, now: number) {
   r.updated = now
-  if (r.state !== 'running' && !r.report) r.report = buildReport(r)
+  if (r.state !== 'running' && !r.report) r.report = tryReport(r)
   tx.update(runs)
     .set({ snapshot: JSON.stringify(researchRun.parse(r)), spent: r.spent })
     .where(eq(runs.id, r.id))

@@ -1,5 +1,5 @@
-import { it, expect } from 'vitest'
-import { buildReport } from '../../packages/planning/src/report'
+import { it, expect, vi } from 'vitest'
+import { buildReport, reportSchema } from '../../packages/planning/src/report'
 import { researchService } from '../../packages/database/src/research'
 import { localResearch } from '../../packages/agent-runtime/src/research'
 import { trial, key } from './trial'
@@ -40,4 +40,38 @@ it.each([true, false])('006 AC-01 至 03 逐题与引用覆盖 · 完整样例 %
   }
   const saved = researchService(open(), localResearch).read(id).runs[0].report
   expect(saved).toEqual(report)
+})
+
+it('006 AC-02 写作异常不回滚取消和已受理费用', async () => {
+  const { db, id, start } = await trial()
+  const app = researchService(db, { ...localResearch, price: 2 })
+  app.command(id, { ...start, limit: 4, price: 2 })
+  const fault = vi.spyOn(reportSchema, 'parse').mockImplementationOnce(() => {
+    throw Error('synthetic')
+  })
+  try {
+    app.command(id, { op: 'cancel', runId: start.runId })
+  } finally {
+    fault.mockRestore()
+  }
+  await app.idle()
+  const r = app.read(id).runs[0]
+  expect(r).toMatchObject({ state: 'cancelled', spent: 2, calls: 1 })
+  expect(r.report).toBeUndefined()
+  expect(buildReport(r).sections.length).toBe(r.plan.content.questions.length)
+})
+it('006 AC-02 只读超时不落库，下一次命令持久化阶段报告', async () => {
+  const { db, id, start, open } = await trial()
+  let now = Date.now()
+  const app = researchService(db, { price: 0, search: () => new Promise(() => {}) }, () => now)
+  app.command(id, start)
+  now += 21000
+  const other = researchService(open(), localResearch, () => now)
+  const view = other.read(id).runs[0]
+  expect(view.state).toBe('interrupted')
+  expect(view.report).toBeUndefined()
+  const computed = buildReport(view)
+  other.command(id, { ...start, runId: key() })
+  await other.idle()
+  expect(other.read(id).runs.find((x) => x.id === start.runId)?.report).toEqual(computed)
 })

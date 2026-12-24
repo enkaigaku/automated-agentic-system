@@ -1,9 +1,10 @@
-import { buildReport, library, type Run } from '@research/planning'
+import { tryReport, library, type Run } from '@research/planning'
 import { References } from './Checks'
 
 export function Report({ run }: { run: Run }) {
   if (run.state === 'running') return null
-  const report = run.report ?? buildReport(run)
+  const report = run.report ?? tryReport(run)
+  if (!report) return <p role="alert">暂时无法整理报告，运行记录和证据仍可查阅。</p>
   const { items } = library(run.records)
   return (
     <section className="report">
