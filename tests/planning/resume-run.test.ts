@@ -58,3 +58,37 @@ it('007 AC-03 过期和未授权不得续研', async () => {
   expect(() => app.command(id, { ...control, op: 'resume', consent: true })).toThrow()
   expect(app.read(id).runs[0].state).toBe('paused')
 })
+
+it('007 AC-03 非零费率不能暂停，已受理结果与费用仍入账', async () => {
+  const { db, id, start } = await trial()
+  const app = researchService(db, { ...localResearch, price: 2 })
+  app.command(id, { ...start, price: 2, limit: 4 })
+  expect(() => app.command(id, { op: 'pause', round: 0, runId: start.runId })).toThrow(/免费/)
+  await app.idle()
+  const r = app.read(id).runs[0]
+  expect(r).toMatchObject({ calls: 2, spent: 4, state: 'completed' })
+  expect(r.records).toHaveLength(1)
+})
+it('007 AC-03 非零费率中断后拒绝续派，不重复扣减', async () => {
+  const { db, id, start } = await trial()
+  let now = Date.now()
+  const app = researchService(db, { price: 2, search: () => new Promise(() => {}) }, () => now)
+  app.command(id, { ...start, price: 2, limit: 4 })
+  now += 21000
+  expect(() =>
+    app.command(id, { op: 'resume', round: 0, consent: true, runId: start.runId }),
+  ).toThrow(/免费/)
+  expect(app.read(id).runs[0]).toMatchObject({ state: 'interrupted', spent: 2, calls: 1 })
+})
+it('007 AC-03 跨轮旧页面取消明确拒绝，当前轮仍可取消', async () => {
+  const { id, run, start } = await trial()
+  run.command(id, start)
+  const cmd = { runId: start.runId, round: 0 }
+  run.command(id, { ...cmd, op: 'pause' })
+  run.command(id, { ...cmd, op: 'resume', consent: true })
+  expect(() => run.command(id, { op: 'cancel', runId: start.runId })).toThrow(/刷新/)
+  expect(() => run.command(id, { ...cmd, op: 'cancel' })).toThrow(/刷新/)
+  run.command(id, { ...cmd, op: 'cancel', round: 1 })
+  await run.idle()
+  expect(run.read(id).runs[0].state).toBe('cancelled')
+})

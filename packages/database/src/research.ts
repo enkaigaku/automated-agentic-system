@@ -274,6 +274,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       }
       if (cmd.op === 'resume') {
         const r = get(tx, id, rid)
+        if (r.grant.price !== 0) throw new ResearchError('仅支持继续免费检索')
         if (cmd.round < r.round) return false
         if (cmd.round !== r.round || !['interrupted', 'paused'].includes(r.state))
           throw new ResearchError('运行状态已变更，请刷新')
@@ -283,7 +284,6 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         if (reason) throw new ResearchError(reason)
         for (const task of r.tasks)
           if (task.state === 'active') {
-            if (r.grant.price) throw new ResearchError('在途费用需核对，不能重发')
             task.state = 'waiting'
           }
         r.round++
@@ -295,6 +295,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       }
       if (cmd.op === 'pause') {
         const r = get(tx, id, rid)
+        if (r.grant.price !== 0) throw new ResearchError('仅支持暂停免费检索')
         if (r.state === 'running' && r.round === cmd.round) {
           r.state = 'paused'
           r.reason = '已暂停，继续前请核对剩余任务与检索词。'
@@ -304,7 +305,8 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       }
       if (cmd.op === 'cancel') {
         const r = get(tx, id, rid)
-        if (r.round === cmd.round && ['running', 'paused', 'interrupted'].includes(r.state)) {
+        if (r.round !== cmd.round) throw new ResearchError('运行轮次已变更，请刷新后取消')
+        if (['running', 'paused', 'interrupted'].includes(r.state)) {
           r.state = 'cancelled'
           r.reason = '用户已取消'
           save(tx, r, clock())

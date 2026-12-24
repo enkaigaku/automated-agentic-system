@@ -243,7 +243,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
           第 {r.round + 1} 轮 · {r.recovery === 'session' ? '会话已核对' : '从检查点继续'}
         </small>
       )}
-      {r.state === 'running' && (
+      {r.state === 'running' && r.grant.price === 0 && (
         <button
           className="secondary"
           disabled={busy}
@@ -252,7 +252,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
           暂停运行
         </button>
       )}
-      {['interrupted', 'paused'].includes(r.state) && (
+      {r.grant.price === 0 && ['interrupted', 'paused'].includes(r.state) && (
         <details>
           <summary>继续研究</summary>
           <p>
