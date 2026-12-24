@@ -60,3 +60,11 @@ it('003 AC-03 材料不可指挥工具，取消后迟到无效', async () => {
     records: [],
   })
 })
+
+it('003 AC-02 额度恰好用完时正确结束', async () => {
+  const { id, db, start } = await trial()
+  const app = researchService(db, { ...localResearch, price: 3 })
+  app.command(id, { ...start, price: 3, limit: 6 })
+  await app.idle()
+  expect(app.read(id).runs[0]).toMatchObject({ state: 'completed', spent: 6, calls: 2 })
+})

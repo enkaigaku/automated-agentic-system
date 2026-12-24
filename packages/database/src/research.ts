@@ -84,7 +84,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       const r = get(tx, id, rid)
       if (r.state !== 'running') return
       const t = r.tasks.find((t) => t.state === 'waiting')
-      const reason = check(tx, r)
+      const reason = t ? check(tx, r) : ''
       if (reason || !t) {
         if (reason) {
           r.state = 'blocked'

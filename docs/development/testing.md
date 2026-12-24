@@ -23,3 +23,7 @@
 [检查器](../../verification/docs.mjs)解析源码目录下的 Markdown，跳过依赖、构建和浏览器产物。它检查相对链接与图片路径、Markdown 标题锚点、行内代码及 sh、bash、shell 代码块中直接调用的根脚本。请用 `pnpm verify` 或 `pnpm run verify` 这样的写法。它只读取文本，不会执行示例或访问外部网址。安装与 exec 的参数、内嵌 HTML、图示语义和业务陈述需人工核实。
 
 工作区按 [pnpm 配置](../../pnpm-workspace.yaml)中的目录模式发现。[模块地图](../architecture/module-map.md)必须链接每个包的目录或 package.json。修改命令、入口、运行条件或模块职责时同步更新指南，按 [PR 模板](../../.github/pull_request_template.md)说明影响。
+
+## macOS 主机验证
+
+CI #22 多次未能取得 macos-latest 主机。主机工具矩阵固定为 GitHub 标准 macos-15（Apple 芯片）与 windows-latest，原平台测试和失败条件保持不变。切换镜像前核对[支持列表](https://github.com/actions/runner-images)并更新矩阵回归。排队时间不代表测试耗时。

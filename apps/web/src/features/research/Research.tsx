@@ -248,6 +248,10 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
       {r.records.map((x) => (
         <blockquote key={x.id}>
           <strong>{x.title}</strong>
+          <a href={x.url} target="_blank" rel="noopener noreferrer">
+            {x.url}
+          </a>
+          <small>{x.locator}</small>
           <p>{x.text}</p>
         </blockquote>
       ))}
@@ -338,7 +342,7 @@ export function Research({ id, initial }: { id: string; initial: ResearchView })
           ) : (
             !running && (
               <Launch
-                key={view.plan.version + '-' + view.runs.length}
+                key={JSON.stringify(view.basis) + '-' + view.runs.length}
                 view={view}
                 plan={view.plan}
                 send={send}
