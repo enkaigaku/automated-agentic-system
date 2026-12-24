@@ -118,3 +118,12 @@
 .research .library blockquote {
   margin-block: 12px;
 }
+.checks section {
+  margin-top: 16px;
+}
+.research .checks blockquote {
+  margin: 12px 0;
+}
+.checks a {
+  font-weight: bold;
+}

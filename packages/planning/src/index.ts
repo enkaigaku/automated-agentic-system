@@ -9,3 +9,5 @@ export * from './state'
 export * from './research'
 
 export * from './evidence'
+
+export * from './checker'
