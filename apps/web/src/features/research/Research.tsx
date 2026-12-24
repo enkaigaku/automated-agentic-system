@@ -11,6 +11,7 @@ import {
   type Plan,
 } from '@research/planning'
 import { time } from '../projects/Common'
+import { EvidenceList } from './Evidence'
 import './research.css'
 
 export async function loadResearch(id: string, command?: unknown) {
@@ -130,6 +131,22 @@ function Launch({
                   </label>
                 )
               })}
+              <label>
+                转载自（选填原始网址）
+                <input
+                  type="url"
+                  maxLength={2048}
+                  value={source.original ?? ''}
+                  placeholder="https://"
+                  onChange={(e) =>
+                    set(
+                      sources.map((s, j) =>
+                        i === j ? { ...s, original: e.target.value || undefined } : s,
+                      ),
+                    )
+                  }
+                />
+              </label>
               {sources.length > 1 && (
                 <button
                   type="button"
@@ -249,16 +266,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
           </p>
         ))}
       </details>
-      {r.records.map((x) => (
-        <blockquote key={x.id}>
-          <strong>{x.title}</strong>
-          <a href={x.url} target="_blank" rel="noopener noreferrer">
-            {x.url}
-          </a>
-          <small>{x.locator}</small>
-          <p>{x.text}</p>
-        </blockquote>
-      ))}
+      <EvidenceList r={r} />
     </article>
   )
 }
