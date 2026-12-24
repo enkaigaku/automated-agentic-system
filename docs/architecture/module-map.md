@@ -33,3 +33,5 @@
 ## 研究执行
 
 [研究工作区](../../apps/web/src/features/research/)使用[共享契约](../../packages/planning/src/research.ts)。[同源入口](../../apps/web/src/server/research.server.ts)连接[应用服务](../../packages/database/src/research.ts)与[检索适配器](../../packages/agent-runtime/src/research.ts)。既有包边界保持不变。
+
+[证据投影](../../packages/planning/src/evidence.ts)按采集路径合并展示，保留所有原始记录，出站链接不由宿主抓取。

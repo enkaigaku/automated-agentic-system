@@ -100,3 +100,21 @@
     grid-row: 1;
   }
 }
+.library > section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 22px;
+}
+.library > section:target {
+  border-color: var(--blue);
+  background: #fafbff;
+}
+.library a {
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.research .library blockquote {
+  margin-block: 12px;
+}

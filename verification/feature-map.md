@@ -66,3 +66,5 @@
 [Live 恢复 AC-L1 至 AC-L4](../specs/002b-cross-platform/live-recovery.md)覆盖[宿主环境](platform.test.mjs)、[匿名预检和连接错误](../tests/planning/network.test.ts)、[逐笔释放、补录和重复核对](../tests/planning/transfers.test.ts)与[页面处置提示](../tests/e2e/planning.spec.ts)。运行 `pnpm verify`，另在独立 Linux 用临时主目录、假密钥及失效代理验证禁用报价，与匿名预检通过的环境对照。禁止授权真实生成。
 
 [SPEC-003 研究执行](../specs/003-research-execution/tasks.md) AC-01 至 AC-03。执行 pnpm exec vitest run tests/planning/research.test.ts 与 pnpm exec playwright test tests/e2e/research.spec.ts。重点核对绑定版本与授权、本地运行与检查点、可见进度与取消。
+
+[SPEC-004 证据管理](../specs/004-evidence/tasks.md) AC-01 至 AC-03。执行 pnpm exec vitest run tests/planning/evidence-library.test.ts 与 pnpm exec playwright test tests/e2e/research.spec.ts。重点核对合并重复采集、识别转载、从项目回溯原文。
