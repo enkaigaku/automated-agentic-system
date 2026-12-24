@@ -54,6 +54,7 @@ function Launch({
   const [tool, select] = useState('local')
   const [sources, set] = useState([blank])
   const [queries, update] = useState(tasks.map((t) => t.materials.slice(0, 300)))
+  const [parallel, team] = useState(false)
   const [consent, agree] = useState(false)
   const [runId] = useState(() => crypto.randomUUID())
   if (tasks.length > 80) return <p>一次研究最多支持 80 个任务，请在规划页拆分并重新确认。</p>
@@ -67,6 +68,7 @@ function Launch({
         e.preventDefault()
         void send({
           op: 'start',
+          parallel: parallel || undefined,
           review: e.nativeEvent.submitter?.id === 'submit-approval' ? true : undefined,
           basis: view.basis,
           runId,
@@ -201,6 +203,10 @@ function Launch({
         最多 {tasks.length} 次检索，共 0 日元。未授权其他工具。
       </small>
       <label className="research-check">
+        <input type="checkbox" checked={parallel} onChange={(e) => team(e.target.checked)} />
+        双路并行调研（共享额度）
+      </label>
+      <label className="research-check">
         <input
           id="authorize-run"
           type="checkbox"
@@ -248,12 +254,31 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
         {tools[r.grant.tool]} · {r.calls} 次检索 · 已用 {r.spent} 日元 · {done}/{r.tasks.length}{' '}
         项完成
       </small>
+      {r.grant.parallel && <small>计划 v{r.plan.version} → 双路调研 → 本地核查 → 引用写作</small>}
       <progress max={r.tasks.length} value={done} />
       {r.reason && <p>{r.reason}</p>}
       {!!r.round && (
         <small>
           第 {r.round + 1} 轮 · {r.recovery === 'session' ? '会话已核对' : '从检查点继续'}
         </small>
+      )}
+      {r.state === 'partial' && r.grant.price === 0 && r.round < 10 && (
+        <details>
+          <summary>重试失败任务</summary>
+          <p>{tools[r.grant.tool]} · 只向原工具重发以下检索词，0 日元。</p>
+          {r.tasks
+            .filter((t) => t.state === 'failed')
+            .map((t) => (
+              <p key={t.id}>{t.query}</p>
+            ))}
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => void send({ op: 'retry', round: r.round, runId: r.id, consent: true })}
+          >
+            授权重试失败项
+          </button>
+        </details>
       )}
       {r.state === 'running' && r.grant.price === 0 && (
         <button
@@ -327,6 +352,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
         {r.events.map((e) => (
           <p key={e.id}>
             {time(new Date(e.at).toISOString())} · {r.tasks.find((t) => t.id === e.task)?.action} ·{' '}
+            调研实例 {e.instance.slice(0, 8)} ·{' '}
             {{ saved: '保存', permit: '许可', denied: '指令样式文本', error: '失败' }[e.kind]}
           </p>
         ))}

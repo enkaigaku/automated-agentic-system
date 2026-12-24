@@ -36,3 +36,18 @@ flowchart TD
 [项目管理](../../specs/001-project-management/plan.md)完全离线。[研究规划](../../specs/002-research-planning/plan.md)通过 Provider 接口隔离 SDK。[本机通道](../../specs/002-research-planning/002a-api-key/quickstart.md)仅允许宿主向固定目标转发。该转发限制只适用于规划模型。研究执行默认离线检索摘录，经用户逐次选择后服务端另行直连指定的维基百科 HTTPS 站点，不使用模型网关或密钥。网络需允许相应站点，代理环境请另行验证 Node fetch 的连通性。规划未配置时默认关闭。进程隔离和凭证检查均通过后仍需逐次授权。未来采用 Agent Substrate 或 Kubernetes 的评审条件见 [ADR-001](decisions/ADR-001-agent-runtime-abstraction.md)，当前无需集群。
 
 [按模块查看源码和测试](module-map.md) · [追踪一次操作](data-flow.md) · [回到入门路线](../onboarding/README.md)
+
+## 研究角色与权限
+
+```mermaid
+flowchart LR
+    Plan[已确认的规划] --> Queue[事务领取任务与费用检查]
+    Queue --> A[调研实例 A]
+    Queue --> B[可选调研实例 B]
+    A --> Save[采集检查点]
+    B --> Save
+    Save --> Verify[逐题核查]
+    Verify --> Write[带引用的报告]
+```
+
+[双路调研与恢复](../../specs/010-multi-agent/plan.md)使用独立尝试标识，只有调研角色能访问经授权的检索工具。核查和写作均为本地规则，模型只参与规划。新增模型角色或收费来源需要另行准入。

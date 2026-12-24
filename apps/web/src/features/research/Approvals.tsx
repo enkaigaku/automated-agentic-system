@@ -35,8 +35,8 @@ export function Approvals({
             计划 v{r.plan.version} · {tools[r.grant.tool]}
           </legend>
           <p>
-            仅限以下 {r.tasks.length} 次检索，上限 {r.grant.limit} 日元。{when(r.created + 900000)}{' '}
-            到期。
+            {r.grant.parallel ? '双路并行 · ' : ''}仅限以下 {r.tasks.length} 次检索，上限{' '}
+            {r.grant.limit} 日元。{when(r.created + 900000)} 到期。
           </p>
           {r.tasks.map((t) => (
             <p key={t.id}>

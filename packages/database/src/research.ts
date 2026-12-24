@@ -98,10 +98,12 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       const t = r.tasks.find((t) => t.state === 'waiting')
       const reason = t ? check(tx, r) : ''
       if (reason || !t) {
+        // An idle worker may not finalize or block another worker's accepted task.
+        if (r.tasks.some((t) => t.state === 'active')) return
         if (reason) {
           r.state = 'blocked'
           r.reason = reason
-        } else if (!r.tasks.some((t) => t.state === 'active')) {
+        } else {
           r.state = r.tasks.some((t) => t.state === 'failed') ? 'partial' : 'completed'
           r.reason = r.state === 'partial' ? '部分任务失败，已保存可用资料' : '全部任务已处理'
         }
@@ -172,6 +174,10 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
             r.events.push({ ...entry, id: randomUUID(), kind: 'denied' })
           r.records.push({ ...source, id: randomUUID(), task, at: now, event })
         }
+        if (r.grant.parallel) {
+          const rank = new Map(r.tasks.map((task, i) => [task.id, i]))
+          r.records.sort((a, b) => (rank.get(a.task) ?? 0) - (rank.get(b.task) ?? 0))
+        }
         t.state = 'done'
       } else {
         t.state = 'failed'
@@ -201,6 +207,11 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         save(tx, r, clock())
       })
     }
+    const count = get(db, id, rid).grant.parallel ? 2 : 1
+    await Promise.all(Array.from({ length: count }, () => collect(id, rid, round, signal)))
+  }
+
+  async function collect(id: string, rid: string, round: number, signal: AbortSignal) {
     while (!signal.aborted) {
       const token = permit(id, rid, round)
       if (!token) return
@@ -357,20 +368,28 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         save(tx, r, clock())
         return 0
       }
-      if (cmd.op === 'resume') {
+      if (cmd.op === 'resume' || cmd.op === 'retry') {
         const r = get(tx, id, rid)
         if (r.grant.price !== 0) throw new ResearchError('仅支持继续免费检索')
         if (cmd.round < r.round) return false
-        if (cmd.round !== r.round || !['interrupted', 'paused'].includes(r.state))
+        const retry = cmd.op === 'retry'
+        if (
+          cmd.round !== r.round ||
+          (retry
+            ? r.state !== 'partial' || r.grant.price !== 0
+            : !['interrupted', 'paused'].includes(r.state))
+        )
           throw new ResearchError('运行状态已变更，请刷新')
         if (all(tx, id).some((x) => x.state === 'running'))
           throw new ResearchError('已有运行正在执行')
         const reason = check(tx, r)
         if (reason) throw new ResearchError(reason)
         for (const task of r.tasks)
-          if (task.state === 'active') {
+          if (task.state === 'active' || (retry && task.state === 'failed')) {
+            task.error = ''
             task.state = 'waiting'
           }
+        if (retry && r.round >= 10) throw new ResearchError('重试已达上限，请重新申请研究')
         r.round++
         r.state = 'running'
         r.reason = ''
