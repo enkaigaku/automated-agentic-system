@@ -208,7 +208,18 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       })
     }
     const count = get(db, id, rid).grant.parallel ? 2 : 1
-    await Promise.all(Array.from({ length: count }, () => collect(id, rid, round, signal)))
+    const outcomes = await Promise.allSettled(
+      Array.from({ length: count }, () => collect(id, rid, round, signal)),
+    )
+    if (outcomes.some((o) => o.status === 'rejected')) {
+      atomic((tx) => {
+        const r = get(tx, id, rid)
+        if (r.state !== 'running' || r.round !== round) return
+        r.state = 'interrupted'
+        r.reason = '任务处理失败，已保留成功提交的检查点'
+        save(tx, r, clock())
+      })
+    }
   }
 
   async function collect(id: string, rid: string, round: number, signal: AbortSignal) {
@@ -373,11 +384,10 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         if (r.grant.price !== 0) throw new ResearchError('仅支持继续免费检索')
         if (cmd.round < r.round) return false
         const retry = cmd.op === 'retry'
+        if (retry && r.round >= 10) throw new ResearchError('重试已达上限，请重新申请研究')
         if (
           cmd.round !== r.round ||
-          (retry
-            ? r.state !== 'partial' || r.grant.price !== 0
-            : !['interrupted', 'paused'].includes(r.state))
+          (retry ? r.state !== 'partial' : !['interrupted', 'paused'].includes(r.state))
         )
           throw new ResearchError('运行状态已变更，请刷新')
         if (all(tx, id).some((x) => x.state === 'running'))
@@ -389,7 +399,6 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
             task.error = ''
             task.state = 'waiting'
           }
-        if (retry && r.round >= 10) throw new ResearchError('重试已达上限，请重新申请研究')
         r.round++
         r.state = 'running'
         r.reason = ''
