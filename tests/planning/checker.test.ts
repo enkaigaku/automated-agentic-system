@@ -40,3 +40,28 @@ it('005 AC-03 不同分母无趋势，付费意愿需直接证据', () => {
   expect(result.changes).toHaveLength(0)
   expect(checkQuestion(payment, items).gaps.join('')).toContain('付费意愿')
 })
+
+it('005 AC-02 排除推测、否定、复合句，保留有效人口名称', () => {
+  const read = (text: string) => checkQuestion(population, library(material({ ...A, text })).items)
+  const rejected = [
+    '甲地区2021年另有报道，' + A.text,
+    '据统计;' + A.text,
+    '报道,' + A.text,
+    '据称' + A.text,
+    '据报道' + A.text,
+    ...['将', '可能', '并没有', '无', '未', '不会', '预期', '或将', '预计', '未曾'].map((w) =>
+      A.text.replace('占', w + '占'),
+    ),
+  ]
+  for (const text of rejected) expect(read(text).metrics, text).toHaveLength(0)
+  for (const base of ['当地未成年人口', '当地低于65岁人口', '超过65岁的人口', '当地非学生人口']) {
+    const text = '无锡2022年学生占' + base + '的20%'
+    expect(read(text).metrics, text).toHaveLength(1)
+  }
+})
+it('005 AC-01/03 待复核与转载分别列出', () => {
+  const { items } = library(material(A, C, D, { ...B, text: '没有可比数据' }))
+  const result = checkQuestion(population, items)
+  expect(result.unparsed).toEqual([items[3]])
+  expect(result.copies).toEqual([items[2]])
+})

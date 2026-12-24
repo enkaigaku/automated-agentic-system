@@ -15,17 +15,29 @@ type Change = { from: Observation; to: Observation; delta: number; refs: string[
 function observation(e: Evidence): Observation | null {
   if (!e.origin || e.copy) return null
   const text = e.text.normalize('NFKC').replace(/\s/g, '')
-  if (
-    /预计|预估|估计|预测|可能|否认|并非|未|不是|不占|声称|传闻|转载|约|超过|不足|不到|至少|低于|高于/.test(
-      text,
-    )
-  )
-    return null
+  // Restrict the grammar after NFKC. Only a single declarative row qualifies.
   const match =
-    /^([^，。；:!?、%]{1,40}?)((?:19|20)\d\d)年([^，。；:!?、%占]{1,70})占([^，。；:!?、%占]{1,90})的(\d{1,3}(?:\.\d{1,6})?)%[。.]?$/.exec(
+    /^([\p{Script=Han}A-Za-z]{1,40})((?:19|20)\d\d)年([\p{Script=Han}A-Za-z0-9-]{1,70})占([\p{Script=Han}A-Za-z0-9-]{1,90})的(\d{1,3}(?:\.\d{1,6})?)%[。.]?$/u.exec(
       text,
     )
   if (!match || Number(match[5]) > 100) return null
+  const [, area, , part, base] = match
+  if (
+    /占|(?:19|20)\d\d年|预计|预估|估计|预测|预期|可能|否认|并非|不是|没有|声称|传闻|转载|据称|据报道|据悉|据统计|报道指出|假设|如果|有望|计划|推测/.test(
+      area + part + base,
+    )
+  )
+    return null
+  // A comparison that qualifies an age group belongs to the population name.
+  const predicate = part
+    .replace(/(?:不低于|不高于|低于|高于|超过|不足|不到|至少|约)\d+岁/g, '')
+    .replace(/未成年/g, '')
+  if (
+    /将|未|(?:^|并)不|(?:无|不|约|超过|不足|不到|至少|低于|高于|不会|或|会|应|拟|可|能|否|不曾|大概)$/.test(
+      predicate,
+    )
+  )
+    return null
   return {
     year: Number(match[2]),
     area: match[1],
@@ -44,6 +56,9 @@ export function checkQuestion(question: Question, items: Evidence[]) {
   const tasks = new Set(question.tasks.map((t) => t.id))
   const sources = items.filter((e) => e.hits.some((h) => tasks.has(h.task)))
   const rows = sources.map(observation).filter((m): m is Observation => !!m)
+  const parsed = new Set(rows.map((r) => r.ref))
+  const unparsed = sources.filter((s) => (!s.origin || !s.copy) && !parsed.has(s.id))
+  const copies = sources.filter((s) => s.origin && s.copy)
   const claims = new Map<string, Observation>()
   for (const row of rows) claims.set(JSON.stringify([scope(row), row.year, row.value]), row)
   const metrics = Array.from(claims.values(), (row) => {
@@ -82,5 +97,5 @@ export function checkQuestion(question: Question, items: Evidence[]) {
         : '缺少可自动核实的直接证据，请查阅原文或补充材料。',
     )
   if (sources.some((x) => !x.origin)) gaps.push('转载链有冲突或循环，需核实原始出处。')
-  return { question, metrics, changes, gaps, sources }
+  return { question, metrics, changes, gaps, sources, unparsed, copies }
 }

@@ -56,10 +56,16 @@ export function Checks({ r }: { r: Run }) {
             {result.gaps.map((gap, i) => (
               <p key={i}>{gap}</p>
             ))}
-            {!!result.sources.length && (
+            {!!result.unparsed.length && (
               <p>
                 待复核原文
-                <References items={items} ids={result.sources.map((s) => s.id)} />
+                <References items={items} ids={result.unparsed.map((s) => s.id)} />
+              </p>
+            )}
+            {!!result.copies.length && (
+              <p>
+                转载 · 不作为独立支持
+                <References items={items} ids={result.copies.map((s) => s.id)} />
               </p>
             )}
           </section>
