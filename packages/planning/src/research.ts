@@ -27,6 +27,7 @@ export const toolSchema = z.enum(['local', 'learn', 'zh', 'ja', 'en'])
 export const startSchema = z.strictObject({
   op: z.literal('start'),
   review: z.literal(true).optional(),
+  parallel: z.literal(true).optional(),
   runId: z.uuid(),
   basis: planBasisSchema,
   tool: toolSchema,
@@ -39,6 +40,12 @@ export const startSchema = z.strictObject({
 
 export const researchCommand = z.discriminatedUnion('op', [
   startSchema,
+  z.strictObject({
+    op: z.literal('retry'),
+    runId: z.uuid(),
+    round: z.int().nonnegative(),
+    consent: z.literal(true),
+  }),
   z.strictObject({ op: z.literal('revoke'), runId: z.uuid(), round: z.int().nonnegative() }),
   z.strictObject({
     op: z.literal('decide'),

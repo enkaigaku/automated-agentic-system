@@ -6,7 +6,12 @@ import { trial, key } from './trial'
 import { A, B, C, D } from './sources'
 import { inputPlan } from './provider'
 
-it.each([true, false])('006 AC-01 至 03 逐题与引用覆盖 · 完整样例 %s', async (full) => {
+it.each([
+  [true, true],
+  [true, false],
+  [false, true],
+  [false, false],
+])('006/010 AC-01 至 03 完整样例 %s 并行 %s', async (full, parallel) => {
   const { run, id, start, open, plan } = await trial()
   const content = structuredClone(inputPlan)
   content.questions[0].question = '独居老人占老年人口的比例如何变化？'
@@ -14,6 +19,7 @@ it.each([true, false])('006 AC-01 至 03 逐题与引用覆盖 · 完整样例 %
   plan.write(id, key(), 'confirm', plan.read(id).basis)
   run.command(id, {
     ...start,
+    parallel: parallel || undefined,
     basis: plan.read(id).basis,
     queries: ['甲地区', '付费'],
     sources: full ? [A, B, C, D] : [A, B],
