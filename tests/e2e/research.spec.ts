@@ -146,3 +146,21 @@ test('003 AC-03 终态与来源限制提示', async ({ planning, app, page }) =>
   await expect(page.getByText(/最多支持 80 个任务/)).toBeVisible()
   await expect(btn(page, '启动研究')).toHaveCount(0)
 })
+
+test('008 AC-02 回车直接启动，仅生成一次授权记录', async ({ planning, app, page }) => {
+  const id = await app.seed(complete)
+  await planning.service.run(id, planning.reserve(id))
+  planning.service.write(id, crypto.randomUUID(), 'confirm', planning.view(id).basis)
+  const api = '/api/projects/' + id + '/research'
+  await page.goto('/projects/' + id + '/research')
+  await page.getByLabel('资料标题').fill('统计')
+  await page.getByLabel('原文网址').fill('https://example.org/1')
+  await page.getByLabel('页码、行号或段落').fill('导语')
+  await page.getByLabel('原文摘录').fill('内容')
+  await page.getByLabel('我同意本次检索与读取范围').check()
+  await page.getByLabel('检索词 1').press('Enter')
+  await expect(page.getByText('全部任务已处理')).toBeVisible()
+  const view = researchView.parse(await (await page.request.get(api)).json())
+  expect(view.runs).toMatchObject([{ decision: { choice: 'approve' }, calls: 2 }])
+  expect(view.runs[0].grant.review).toBeUndefined()
+})

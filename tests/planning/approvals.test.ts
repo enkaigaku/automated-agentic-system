@@ -1,3 +1,4 @@
+import { writeProject } from '../../packages/database/src'
 import { it, expect } from 'vitest'
 import { key, trial } from './trial'
 import { researchService } from '../../packages/database/src/research'
@@ -46,4 +47,25 @@ it('008 AC-03 两窗口调整，审批不能跨项目版本', async () => {
   expect(() => other.command(id, { ...cmd, runId: key() })).toThrow()
   expect(() => other.command(id, { op: 'decide', choice: 'approve', runId: start.runId })).toThrow()
   expect(other.read(id).runs[0].calls).toBe(0)
+})
+
+it('008 AC-03 归档后找回已提交的预算回执，不允许新写入', async () => {
+  const { db, id, run, open, start } = await trial()
+  const cmd = { op: 'budget', amount: 800, version: start.basis.projectVersion, runId: key() }
+  const updated = run.command(id, cmd)
+  writeProject(db, {
+    action: 'archive',
+    target: id,
+    body: { expectedVersion: updated.basis.projectVersion },
+    key: key(),
+  })
+  const other = researchService(open(), localResearch)
+  expect(other.command(id, cmd)).toMatchObject({
+    archived: true,
+    total: 800,
+    changes: [{ id: cmd.runId, amount: 800 }],
+  })
+  expect(() => other.command(id, { ...cmd, amount: 900 })).toThrow(/标识/)
+  expect(() => other.command(id, { ...cmd, runId: key(), amount: 900 })).toThrow(/归档/)
+  expect(other.read(id).changes).toHaveLength(1)
 })

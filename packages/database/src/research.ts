@@ -284,6 +284,14 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
     const cmd = parsed.data
     const rid = cmd.runId
     const start = atomic((tx) => {
+      if (cmd.op === 'budget') {
+        const prev = tx.select().from(budgetChanges).where(eq(budgetChanges.id, rid)).get()
+        if (prev) {
+          if (prev.projectId !== id || prev.version !== cmd.version || prev.amount !== cmd.amount)
+            throw new ResearchError('调整标识已使用')
+          return false
+        }
+      }
       if (cmd.op === 'cancel' || cmd.op === 'pause') {
         // A stop signal only depends on its own run, even after archive.
         const target = get(tx, id, rid)
@@ -293,12 +301,6 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         for (const r of all(tx, id)) expire(tx, r)
       }
       if (cmd.op === 'budget') {
-        const prev = tx.select().from(budgetChanges).where(eq(budgetChanges.id, rid)).get()
-        if (prev) {
-          if (prev.projectId !== id || prev.version !== cmd.version || prev.amount !== cmd.amount)
-            throw new ResearchError('调整标识已使用')
-          return false
-        }
         const { p, o } = current(tx, id)
         if (
           p.archivedAt !== null ||
