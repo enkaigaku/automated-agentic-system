@@ -90,10 +90,10 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
     return ''
   }
 
-  function permit(id: string, rid: string) {
+  function permit(id: string, rid: string, round: number) {
     return atomic((tx) => {
       const r = get(tx, id, rid)
-      if (r.state !== 'running') return
+      if (r.state !== 'running' || r.round !== round) return
       const t = r.tasks.find((t) => t.state === 'waiting')
       const reason = t ? check(tx, r) : ''
       if (reason || !t) {
@@ -131,7 +131,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
     token: { task: string; attempt: string; instance: string },
     raw: unknown,
   ) {
-    atomic((tx) => {
+    return atomic((tx) => {
       const r = get(tx, id, rid)
       const t = r.tasks.find((t) => t.id === token.task)
       if (
@@ -178,12 +178,30 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       }
       r.events.push({ ...entry, id: event, kind: parsed.success ? 'saved' : 'error' })
       save(tx, r, now)
+      return event
     })
   }
 
-  async function loop(id: string, rid: string, signal: AbortSignal) {
+  async function loop(id: string, rid: string, round: number, signal: AbortSignal) {
+    if (round) {
+      const cursor = get(db, id, rid).events.findLast(
+        (e) => e.kind === 'saved' || e.kind === 'error',
+      )
+      let matched = false
+      try {
+        matched = !!(cursor && (await provider.sessions?.restore(id, rid, cursor.id)))
+      } catch {
+        /* Cache loss falls back to SQLite. */
+      }
+      atomic((tx) => {
+        const r = get(tx, id, rid)
+        if (r.state !== 'running' || r.round !== round) return
+        r.recovery = matched ? 'session' : 'checkpoint'
+        save(tx, r, clock())
+      })
+    }
     while (!signal.aborted) {
-      const token = permit(id, rid)
+      const token = permit(id, rid, round)
       if (!token) return
       const stop = AbortSignal.any([signal, AbortSignal.timeout(timeout)])
       let raw: unknown
@@ -193,19 +211,26 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
       } catch {
         raw = undefined
       }
-      complete(id, rid, token, raw)
+      const event = complete(id, rid, token, raw)
+      if (event)
+        try {
+          await provider.sessions?.save(id, rid, event)
+        } catch {
+          /* Optional cache. */
+        }
     }
   }
-  function launch(id: string, rid: string) {
+  function launch(id: string, rid: string, round: number) {
     const controller = new AbortController()
+    active.get(rid)?.abort()
     active.set(rid, controller)
-    const promise = loop(id, rid, controller.signal)
+    const promise = loop(id, rid, round, controller.signal)
       .catch(() => {
         console.error('研究运行中断，请检查已保存的检查点。')
       })
       .finally(() => {
         work.delete(promise)
-        active.delete(rid)
+        if (active.get(rid) === controller) active.delete(rid)
       })
     work.add(promise)
   }
@@ -239,7 +264,7 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
     const cmd = parsed.data
     const rid = cmd.runId
     const start = atomic((tx) => {
-      if (cmd.op === 'cancel') {
+      if (cmd.op === 'cancel' || cmd.op === 'pause') {
         // A stop signal only depends on its own run, even after archive.
         const target = get(tx, id, rid)
         if (project(tx, id).archivedAt !== null && target.state !== 'running') return false
@@ -247,9 +272,41 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
         if (project(tx, id).archivedAt !== null) throw new ResearchError('项目已归档，仅可查阅')
         for (const r of all(tx, id)) expire(tx, r)
       }
+      if (cmd.op === 'resume') {
+        const r = get(tx, id, rid)
+        if (r.grant.price !== 0) throw new ResearchError('仅支持继续免费检索')
+        if (cmd.round < r.round) return false
+        if (cmd.round !== r.round || !['interrupted', 'paused'].includes(r.state))
+          throw new ResearchError('运行状态已变更，请刷新')
+        if (all(tx, id).some((x) => x.state === 'running'))
+          throw new ResearchError('已有运行正在执行')
+        const reason = check(tx, r)
+        if (reason) throw new ResearchError(reason)
+        for (const task of r.tasks)
+          if (task.state === 'active') {
+            task.state = 'waiting'
+          }
+        r.round++
+        r.state = 'running'
+        r.reason = ''
+        delete r.report
+        save(tx, r, clock())
+        return r.round
+      }
+      if (cmd.op === 'pause') {
+        const r = get(tx, id, rid)
+        if (r.grant.price !== 0) throw new ResearchError('仅支持暂停免费检索')
+        if (r.state === 'running' && r.round === cmd.round) {
+          r.state = 'paused'
+          r.reason = '已暂停，继续前请核对剩余任务与检索词。'
+          save(tx, r, clock())
+        }
+        return false
+      }
       if (cmd.op === 'cancel') {
         const r = get(tx, id, rid)
-        if (r.state === 'running') {
+        if (r.round !== cmd.round) throw new ResearchError('运行轮次已变更，请刷新后取消')
+        if (['running', 'paused', 'interrupted'].includes(r.state)) {
           r.state = 'cancelled'
           r.reason = '用户已取消'
           save(tx, r, clock())
@@ -312,10 +369,11 @@ export function researchService(db: Database, provider: ResearchProvider, clock 
           spent: 0,
         })
         .run()
-      return true
+      return 0
     })
-    if (start) launch(id, rid)
-    if (cmd.op === 'cancel') active.get(rid)?.abort()
+    if (start !== false) launch(id, rid, start)
+    if ((cmd.op === 'cancel' || cmd.op === 'pause') && get(db, id, rid).round === cmd.round)
+      active.get(rid)?.abort()
     return read(id)
   }
   return {
