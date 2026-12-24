@@ -1,3 +1,4 @@
+import { Checks } from './Checks'
 import { useState, useEffect, useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Library, Play, RefreshCw, Search } from 'lucide-react'
@@ -266,6 +267,7 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
           </p>
         ))}
       </details>
+      <Checks r={r} />
       <EvidenceList r={r} />
     </article>
   )
