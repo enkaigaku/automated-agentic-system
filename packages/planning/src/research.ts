@@ -38,7 +38,18 @@ export const startSchema = z.strictObject({
 
 export const researchCommand = z.discriminatedUnion('op', [
   startSchema,
-  z.strictObject({ op: z.literal('cancel'), runId: z.uuid() }),
+  z.strictObject({
+    op: z.literal('cancel'),
+    runId: z.uuid(),
+    round: z.int().nonnegative().default(0),
+  }),
+  z.strictObject({ op: z.literal('pause'), runId: z.uuid(), round: z.int().nonnegative() }),
+  z.strictObject({
+    op: z.literal('resume'),
+    runId: z.uuid(),
+    round: z.int().nonnegative(),
+    consent: z.literal(true),
+  }),
 ])
 
 export const resultSchema = z.array(sourceSchema).max(30)
@@ -49,7 +60,17 @@ export const researchRun = z.strictObject({
   projectId: z.uuid(),
   plan: planSchema,
   grant: startSchema,
-  state: z.enum(['running', 'completed', 'cancelled', 'interrupted', 'blocked', 'partial']),
+  round: z.int().nonnegative().default(0),
+  recovery: z.enum(['session', 'checkpoint']).optional(),
+  state: z.enum([
+    'paused',
+    'running',
+    'completed',
+    'cancelled',
+    'interrupted',
+    'blocked',
+    'partial',
+  ]),
   reason: z.string(),
   created: z.int(),
   updated: z.int(),
@@ -98,6 +119,10 @@ export type ResearchView = z.infer<typeof researchView>
 export type Run = z.infer<typeof researchRun>
 
 export type ResearchProvider = {
+  sessions?: {
+    save: (project: string, session: string, event: string) => Promise<void>
+    restore: (project: string, session: string, event: string) => Promise<boolean>
+  }
   price: number
   search: (
     tool: Run['grant']['tool'],

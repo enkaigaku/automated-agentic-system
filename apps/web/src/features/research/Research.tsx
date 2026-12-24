@@ -214,6 +214,7 @@ function Launch({
 }
 
 const labels = {
+  paused: '已暂停',
   running: '执行中',
   cancelled: '已取消',
   interrupted: '已中断',
@@ -237,11 +238,46 @@ function History({ r, send, busy }: { r: Run; send: Send; busy: boolean }) {
       </small>
       <progress max={r.tasks.length} value={done} />
       {r.reason && <p>{r.reason}</p>}
+      {!!r.round && (
+        <small>
+          第 {r.round + 1} 轮 · {r.recovery === 'session' ? '会话已核对' : '从检查点继续'}
+        </small>
+      )}
       {r.state === 'running' && (
         <button
           className="secondary"
           disabled={busy}
-          onClick={() => void send({ op: 'cancel', runId: r.id })}
+          onClick={() => void send({ op: 'pause', runId: r.id, round: r.round })}
+        >
+          暂停运行
+        </button>
+      )}
+      {['interrupted', 'paused'].includes(r.state) && (
+        <details>
+          <summary>继续研究</summary>
+          <p>
+            {tools[r.grant.tool]} · 原上限 {r.grant.limit}{' '}
+            日元。仅继续未完成任务，在途的免费检索可能再次发送。
+          </p>
+          {r.tasks
+            .filter((t) => t.state === 'waiting' || t.state === 'active')
+            .map((t) => (
+              <p key={t.id}>{t.query}</p>
+            ))}
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => void send({ op: 'resume', runId: r.id, round: r.round, consent: true })}
+          >
+            确认范围并继续
+          </button>
+        </details>
+      )}
+      {['running', 'paused', 'interrupted'].includes(r.state) && (
+        <button
+          className="secondary"
+          disabled={busy}
+          onClick={() => void send({ op: 'cancel', runId: r.id, round: r.round })}
         >
           取消运行
         </button>

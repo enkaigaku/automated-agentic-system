@@ -1,3 +1,4 @@
+import { sessionCache } from './sessions'
 import { z } from 'zod'
 import { toolSchema, type ResearchProvider } from '@research/planning'
 
@@ -34,6 +35,7 @@ export async function readPublic(response: Response) {
 
 export const localResearch: ResearchProvider = {
   price: 0,
+  sessions: sessionCache(),
   async search(tool, query, sources, signal) {
     toolSchema.parse(tool)
     if (tool === 'local') {

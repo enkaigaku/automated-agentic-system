@@ -1,5 +1,7 @@
 import { researchView } from '../../packages/planning/src'
 import { writeProject } from '../../packages/database/src'
+import { researchService } from '../../packages/database/src/research'
+import { localResearch } from '../../packages/agent-runtime/src/research'
 import { test } from './planning-fixtures'
 import { complete, btn, expect } from './fixtures'
 
@@ -33,6 +35,34 @@ test('003 AC-03 正式入口确认后检索，刷新与窄屏', async ({ plannin
   await expect(page.locator('.checks')).toContainText('付费意愿待核实')
   await page.setViewportSize({ width: 375, height: 812 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+})
+
+test('007 AC-02 暂停后重启从检查点继续', async ({ app, planning, page }) => {
+  const id = await app.seed(complete)
+  await planning.service.run(id, planning.reserve(id))
+  planning.service.write(id, crypto.randomUUID(), 'confirm', planning.view(id).basis)
+  const runId = crypto.randomUUID()
+  const worker = researchService(planning.db, localResearch)
+  worker.command(id, {
+    op: 'start',
+    runId,
+    basis: planning.view(id).basis,
+    tool: 'local',
+    queries: ['表', 'x'],
+    sources: [{ title: '表', url: 'https://example.org/a', text: '样例', locator: '第 2 行' }],
+    limit: 0,
+    price: 0,
+    consent: true,
+  })
+  worker.command(id, { op: 'pause', runId, round: 0 })
+  await worker.idle()
+  await app.restart()
+  await page.goto('/projects/' + id + '/research')
+  await page.getByText('继续研究', { exact: true }).click()
+  await btn(page, '确认范围并继续').click()
+  await expect(page.getByText('全部任务已处理')).toBeVisible()
+  await expect(page.getByText(/从检查点继续/)).toBeVisible()
+  expect(worker.read(id).runs).toHaveLength(1)
 })
 
 test('003 AC-01 刷新后的新项目版本不得沿用旧授权', async ({ planning, app, page }) => {
