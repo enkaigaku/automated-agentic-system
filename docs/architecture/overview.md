@@ -9,6 +9,10 @@ flowchart TD
   end
   subgraph Node[本机 Node.js]
     HTTP[apps/web<br/>同源路由与服务端入口] --> DB[packages/database<br/>事务与回执]
+    HTTP --> Run[按计划版本核对研究授权]
+    Run --> DB
+    Run --> Search[本地检索或公开导语]
+    Search -.->|显式选择语言及检索词| Wiki[维基百科]
     HTTP --> Worker[按项目调度的规划任务]
     Worker --> DB
     DB --> Projects[packages/projects<br/>项目校验]
@@ -28,6 +32,6 @@ flowchart TD
 
 箭头概括调用关系。具体导入限制见 [ESLint](../../eslint.config.mjs)。浏览器可使用共享校验，写入仍由服务端核对。浏览器不能直接访问数据库、模型凭证或运行时。服务端从持久化记录判断能否派发，模型返回的内容需要经过结构与业务校验，不能决定扣费或授予执行权限。
 
-[项目管理](../../specs/001-project-management/plan.md)完全离线。[研究规划](../../specs/002-research-planning/plan.md)通过 Provider 接口隔离 SDK。[本机通道](../../specs/002-research-planning/002a-api-key/quickstart.md)仅允许宿主向固定目标转发。未配置时默认关闭。进程隔离和凭证检查均通过后仍需逐次授权。未来采用 Agent Substrate 或 Kubernetes 的评审条件见 [ADR-001](decisions/ADR-001-agent-runtime-abstraction.md)，当前无需集群。
+[项目管理](../../specs/001-project-management/plan.md)完全离线。[研究规划](../../specs/002-research-planning/plan.md)通过 Provider 接口隔离 SDK。[本机通道](../../specs/002-research-planning/002a-api-key/quickstart.md)仅允许宿主向固定目标转发。该转发限制只适用于规划模型。研究执行默认离线检索摘录，经用户逐次选择后服务端另行直连指定的维基百科 HTTPS 站点，不使用模型网关或密钥。网络需允许相应站点，代理环境请另行验证 Node fetch 的连通性。规划未配置时默认关闭。进程隔离和凭证检查均通过后仍需逐次授权。未来采用 Agent Substrate 或 Kubernetes 的评审条件见 [ADR-001](decisions/ADR-001-agent-runtime-abstraction.md)，当前无需集群。
 
 [按模块查看源码和测试](module-map.md) · [追踪一次操作](data-flow.md) · [回到入门路线](../onboarding/README.md)

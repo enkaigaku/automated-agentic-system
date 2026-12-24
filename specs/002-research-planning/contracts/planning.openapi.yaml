@@ -429,6 +429,10 @@ components:
       - shortfallJpy
       - blockedBy
       properties:
+        executionJpy:
+          description: 执行工具受理时已确定结算的固定费用，排除估算和未决费用。当前生产工具免费。
+          type: integer
+          minimum: 0
         limitJpy:
           anyOf:
           - type: integer

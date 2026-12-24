@@ -250,3 +250,5 @@ export async function configuredProvider(path = process.env.RESEARCH_OS_PLANNER_
   }
   return createLocalProvider(channel)
 }
+
+export { localResearch } from './research'

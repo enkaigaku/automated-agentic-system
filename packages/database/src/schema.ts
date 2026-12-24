@@ -254,3 +254,21 @@ export const planningTransfers = sqliteTable(
     ),
   ],
 )
+
+export const researchRuns = sqliteTable(
+  'research_runs',
+  {
+    id: text().primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id),
+    fingerprint: text().notNull(),
+    createdAt: integer('created_at').notNull(),
+    snapshot: text().notNull(),
+    spent: integer().notNull(),
+  },
+  (t) => [
+    index('research_by_project').on(t.projectId, t.createdAt),
+    check('research_money', sql`${t.spent}>=0`),
+  ],
+)

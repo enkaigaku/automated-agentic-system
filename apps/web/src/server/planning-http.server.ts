@@ -14,7 +14,7 @@ const maxBytes = 1024 * 1024
 const bad = () => new PlanningError('BAD_REQUEST', '请求格式有误。', 400)
 const missing = () => new PlanningError('NOT_FOUND', '找不到规划资源。', 404)
 
-async function payload(request: Request, required: boolean) {
+export async function payload(request: Request, required: boolean) {
   if (
     required &&
     request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json'

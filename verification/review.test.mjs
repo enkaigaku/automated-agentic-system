@@ -72,7 +72,7 @@ test('V-AC-03 select trusted checks once for both sides of renames and deleted f
 test('V-AC-03 keep Claude out of CI and require a successful, linked same-repo PR', () => {
   const ci = parse(read('.github/workflows/ci.yml'))
   assert.deepEqual(Object.keys(ci.jobs), ['verify', 'host-tools', 'linux-dev'])
-  assert.deepEqual(ci.jobs['host-tools'].strategy.matrix.os, ['macos-latest', 'windows-latest'])
+  assert.deepEqual(ci.jobs['host-tools'].strategy.matrix.os, ['macos-15', 'windows-latest'])
   assert.deepEqual(ci.jobs['linux-dev'].strategy.matrix.os, ['ubuntu-24.04', 'ubuntu-24.04-arm'])
   for (const job of Object.values(ci.jobs)) {
     assert.equal(job.permissions, undefined)

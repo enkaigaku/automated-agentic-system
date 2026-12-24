@@ -207,6 +207,15 @@ export function PlanningPage({ initial }: { initial: Snapshot }) {
       <div className="title">
         <h1>研究规划</h1>
         <div className="actions">
+          {(current?.confirmedAt || archived) && !draft && (
+            <Link
+              className="secondary"
+              to="/projects/$projectId/research"
+              params={{ projectId: id }}
+            >
+              研究执行
+            </Link>
+          )}
           <button
             className="secondary refresh"
             aria-label="刷新规划"

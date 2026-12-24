@@ -5,3 +5,5 @@ export * from './money'
 export * from './runtime'
 
 export * from './state'
+
+export * from './research'

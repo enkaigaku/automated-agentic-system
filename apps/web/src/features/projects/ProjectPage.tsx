@@ -272,6 +272,13 @@ export function ProjectPage({ project }: { project?: Project }) {
           >
             研究规划
           </Link>
+          <Link
+            className="secondary"
+            to="/projects/$projectId/research"
+            params={{ projectId: latest.id }}
+          >
+            研究执行
+          </Link>
         </div>
       )}
       {busy ? (
