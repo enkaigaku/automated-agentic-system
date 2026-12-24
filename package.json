@@ -22,6 +22,7 @@
     "verify:quick": "pnpm docs:check && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "verify:smoke": "pnpm build && playwright test -g \"AC-01 |AC-10 \"",
     "test:e2e": "playwright test",
+    "planning:reconcile": "tsx packages/database/src/reconcile.ts",
     "sdk:probe": "node tests/planning/sdk-probe/run.mjs"
   },
   "devDependencies": {
@@ -40,6 +41,7 @@
     "globals": "17.15.0",
     "marked": "17.0.1",
     "prettier": "3.10.3",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
     "vitest": "5.1.2",

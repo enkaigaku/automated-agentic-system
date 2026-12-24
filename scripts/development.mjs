@@ -21,6 +21,21 @@ export function developmentEnvironment(source, mode) {
   return env
 }
 
+// Only the host connects to Anthropic. Do not pass proxy settings into the SDK sandbox.
+export function liveEnvironment(source) {
+  const proxy = source.https_proxy || source.HTTPS_PROXY || source.http_proxy || source.HTTP_PROXY
+  return {
+    HOME: homedir(),
+    PATH: '/usr/bin:/bin',
+    NITRO_HOST: '127.0.0.1',
+    NITRO_PORT: '3000',
+    RESEARCH_OS_DATA_DIR: source.RESEARCH_OS_DATA_DIR,
+    RESEARCH_OS_PLANNER_CONFIG: join(homedir(), '.config', 'research-os', 'planner.json'),
+    ...(proxy ? { HTTPS_PROXY: proxy, NODE_USE_ENV_PROXY: '1' } : {}),
+    NODE_EXTRA_CA_CERTS: source.NODE_EXTRA_CA_CERTS || source.SSL_CERT_FILE,
+  }
+}
+
 function run(args, env) {
   const result = spawnSync(process.execPath, args, { stdio: 'inherit', env })
   process.exitCode = result.status ?? 1
@@ -53,18 +68,12 @@ export async function setup(choice) {
       !['x64', 'arm64'].includes(process.arch)
     )
       throw Error('Live 需要独立的 Linux x64 或 arm64 环境和 Bubblewrap')
-    const config = join(homedir(), '.config', 'research-os', 'planner.json')
+    const env = liveEnvironment(process.env)
+    const config = env.RESEARCH_OS_PLANNER_CONFIG
     if (!existsSync(config) || !existsSync('apps/web/.output/server/planner/runner.mjs'))
       throw Error('请先完成 pnpm build 和本机准入配置，见 docs/onboarding/platforms.md')
     console.log('Live 使用生产入口，规划页将显示准入检查结果。开发模式选择不变。')
-    run(['apps/web/.output/server/index.mjs'], {
-      HOME: homedir(),
-      PATH: '/usr/bin:/bin',
-      NITRO_HOST: '127.0.0.1',
-      NITRO_PORT: '3000',
-      RESEARCH_OS_DATA_DIR: process.env.RESEARCH_OS_DATA_DIR,
-      RESEARCH_OS_PLANNER_CONFIG: config,
-    })
+    run(['apps/web/.output/server/index.mjs'], env)
     return
   }
   const mode = checkMode(choice)

@@ -44,6 +44,7 @@ sequenceDiagram
   participant W as 调度器
   participant R as 隔离运行时与宿主出口
   participant A as 模型服务或测试替身
+  R->>A: 正式通道初始化时匿名 HEAD 检查连通性
   U->>B: 获取报价
   B->>S: 请求报价
   S-->>B: 待发送的主题、目标、范围及费用条件
@@ -63,8 +64,12 @@ sequenceDiagram
       R->>S: 申请唯一许可，复查原绑定、预算与停止状态
       opt 许可已提交且未停止
         R->>A: 宿主转发
-        A-->>R: 响应与分类用量
-        R->>S: 更新累计估算，持久化每笔终局
+        alt 明确建连失败
+          R->>S: 记录本次未发出，停止后续转发
+        else 已连接或状态未知
+          A-->>R: 响应、分类用量或中断
+          R->>S: 记录已核实的终局，保留未知费用
+        end
       end
     end
     R-->>W: 结果或中断

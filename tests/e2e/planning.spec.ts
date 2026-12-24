@@ -266,3 +266,45 @@ test('002A API 用量成本与账单分列，拒绝零调用，确认后创建�
     db.$client.close()
   }
 })
+
+for (const issue of ['CONNECT_REFUSED', 'NETWORK_UNKNOWN'] as const) {
+  test('AC-L2 连接失败后显示处置方式 ' + issue, async ({ app, page }) => {
+    const id = await app.seed(complete),
+      db = openDatabase(app.dir)
+    const worker = createPlanningWorker(db, {
+      id: 'test-gateway',
+      capabilities: () => ({ enabled: true, config: apiProfile }),
+      async *generate(t, _, forward) {
+        const callId = crypto.randomUUID()
+        forward(0, callId)
+        forward(null, undefined, { callId, issue })
+        yield await Promise.resolve({
+          ...identity(t),
+          eventId: crypto.randomUUID(),
+          occurredAt: new Date().toISOString(),
+          signal: { kind: 'failed', reason: 'INTERRUPTED' },
+        })
+      },
+      inspect() {
+        throw Error('unexpected inspection')
+      },
+    })
+    try {
+      await intercept(page, worker)
+      await visit(page, id)
+      await btn(page, '获取报价').click()
+      await page.getByRole('checkbox').check()
+      await btn(page, '授权并生成').click()
+      const ledger = page.locator('.ledger-entry')
+      const released = issue === 'CONNECT_REFUSED'
+      await expect(ledger).toContainText(released ? '连接未建立' : '送达情况未知')
+      await expect(ledger).toContainText(released ? '已释放' : '核对服务商记录')
+      await expect(ledger).toContainText(released ? '预留中0 日元' : '预留中61 日元')
+      if (released) await expect(btn(page, '获取报价')).toBeEnabled()
+      else await expect(btn(page, '获取报价')).toBeDisabled()
+    } finally {
+      await worker.close()
+      db.$client.close()
+    }
+  })
+}

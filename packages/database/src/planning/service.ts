@@ -6,6 +6,7 @@ import {
   settle,
   settlementBasis,
   type TransferReceipt,
+  type DeliveryFailure,
   cost,
   invoiceCost,
   stopReason,
@@ -19,7 +20,15 @@ import {
   type Capability,
 } from '@research/planning'
 import type { Database } from '../open'
-import { reserveTransfer, finishTransfer, seal, checkTransfers, finalUsage } from './transfers'
+import {
+  recordAbsence,
+  noneSent,
+  reserveTransfer,
+  finishTransfer,
+  seal,
+  checkTransfers,
+  finalUsage,
+} from './transfers'
 import { acceptCharge, eventKey, normalizeCharge } from './charges'
 import { planningEvents, planningRequests, planningBindings } from '../schema'
 import { readPlanning, requestRow, updateRequest, cancel, digest, type Store } from './storage'
@@ -218,6 +227,18 @@ function receive(
   return r
 }
 
+export function collectClosed(tx: Store, ticket: Ticket, cap: Capability, now: number) {
+  const e = finalUsage(tx, ticket)
+  if (e) receive(tx, ticket, e, cap, now, true)
+  else if (noneSent(tx, ticket)) {
+    const { request: r } = requestRow(tx, ticket.quote.projectId, ticket.requestId)
+    if (r.billing === 'pending' && !r.usage && !r.invoice) {
+      settle(r, 0)
+      updateRequest(tx, r, new Date(now).toISOString(), 'released', 'NOT_SENT')
+    }
+  }
+}
+
 export function planningService(db: Database, provider: Provider, clock = Date.now) {
   // Scope scans to the original provider. A restart may inspect claimed
   // attempts but only unclaimed reservations may cross the dispatch gate.
@@ -292,8 +313,7 @@ export function planningService(db: Database, provider: Provider, clock = Date.n
     })
     const api = ticket.quote.mode === 'api_usage'
     function collect(tx: Store) {
-      const e = finalUsage(tx, ticket)
-      if (e) receive(tx, ticket, e, capability(), clock(), true)
+      collectClosed(tx, ticket, capability(), clock())
     }
     const complete: TransferReceipt = (callId, upstreamId, usage) => {
       if (!api) throw Error('计价方式不符')
@@ -305,7 +325,7 @@ export function planningService(db: Database, provider: Provider, clock = Date.n
         } else collect(tx)
       })
     }
-    function forward(estimate: number | null, callId?: string) {
+    function forward(estimate: number | null, callId?: string, failure?: DeliveryFailure) {
       if (controller.signal.aborted || shutdown?.aborted) return false
       try {
         const state = atomic((tx) => {
@@ -335,6 +355,12 @@ export function planningService(db: Database, provider: Provider, clock = Date.n
             cap,
             now,
           )
+          if (api && failure && estimate === null && !callId) {
+            const { issue } = failure
+            if (issue === 'CONNECT_REFUSED' || issue === 'DNS_FAILED')
+              recordAbsence(tx, ticket, failure.callId, issue, now)
+            updateRequest(tx, progress, new Date(now).toISOString(), 'deliveryFailure', issue)
+          }
           if (
             api &&
             callId !== undefined &&

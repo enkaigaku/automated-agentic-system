@@ -82,3 +82,14 @@ secret-tool lookup service ResearchOS account anthropic | node scripts/provision
 **启用** 保留本机 arch。空时间、过期、跨架构配置和 isolated-evaluation 都不能正式报价。仅在负责人对本机、模型、费率、账号和停止机制按 [002A 规则](../../specs/002-research-planning/002a-api-key/quickstart.md#部署与停用)验收后，才能把 approval 改为 validated。付费复验另需授权。备份原库并核清历史在途请求后运行 `pnpm run setup live`。WSL2 可用 localhost 转发，虚拟机可在 Mac 执行 `ssh -N -L 127.0.0.1:3000:127.0.0.1:3000 research-linux`，服务仅监听 Linux 回环地址。先获取并取消报价，核实显示的模型和软上限。这不会验证真实账号。新生成仍需逐次接受在途超支风险。
 
 **回退** 停止授权，核清在途请求，停止生产服务，切回 Offline。轮换时同步更新系统凭证和受限文件，重新核实准入并重启。更换账号勿跨账号重发旧请求。既有 `RESEARCH_OS_PLANNER_CONFIG` 和 `pnpm start` 入口仍可用。
+
+## Live 连接与费用核对
+
+启动时只有通过本机准入的宿主才会向固定 Messages 地址发匿名 HEAD。不发送密钥和研究内容，不创建消息。此检查只验证连通性，不能证明余额或账号有效。需要代理时，使用受信任的 HTTPS_PROXY 与 NODE_EXTRA_CA_CERTS，证书文件可用 SSL_CERT_FILE 指定。检查失败时仍能访问项目，修正网络后重启。不要关闭 TLS 验证。代理与密钥不传入隔离 SDK。
+
+若生成已停止且费用待核对，先点「核对原请求」。这只检查本机证据。明确未连接的调用不参与计费，已转发的调用仍需逐笔核实。旧记录、超时、HTTP 错误或响应不完整均不能凭零估算解锁。若仍未解决，按下列步骤在 Linux 正式库所在主机处理。
+
+1. 负责人停机，备份整个数据目录。在仓库根目录运行 `pnpm planning:reconcile review "$requestId"`，核对调用 ID、原配置版本和 UTC 毫秒时间。可通过 RESEARCH_OS_DATA_DIR 指定停机副本。只有已封存的停止请求、唯一缺失的调用、无冲突且已过该调用 90 秒在途窗口才可补录。
+2. 按原账号、密钥标识、模型和时间检查完整的服务商逐笔日志，或检查原调用的宿主连接记录。核实主体由负责人承担。保存不含密钥和研究内容的单笔凭据与核对报告到仓库外，目录权限 0700，文件 0600。无可靠证据就保留预留。重现同类错误、账单总额或暂时查不到记录都不够。
+3. 报告为 JSON，填写 `requestId`、`callId`、`configVersion`、`confirmedAt`（UTC ISO 时间）、`source`（`provider-log` 或 `host-trace`）、`evidenceSha256`（凭据文件的 SHA-256 小写十六进制）。确认没有发出时填 `kind` 为 `not-sent`。确有用量时仅接受服务商记录，填 `kind` 为 `usage`、`upstreamId` 为原消息 ID，以及 `usage` 数组，按原报价列全每个 `category` 和非负整数 `units`，不得用猜测值补零。
+4. 先在副本运行 `pnpm planning:reconcile apply "$evidenceFile" < "$reportFile"`，核对无误后再对正式库执行。工具核对文件摘要及原绑定，不验证文件来源真伪。相同报告重放不会重复记账。重启后复核费用和可用预算，重新生成仍需新授权。

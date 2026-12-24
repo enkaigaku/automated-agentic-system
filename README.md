@@ -65,3 +65,5 @@ pnpm dev
 [ESLint 配置](eslint.config.mjs)检查 TypeScript 类型、Promise、React Hooks、TanStack Router 和模块依赖。[Prettier 排除清单](.prettierignore)保留文档、契约样例和生成文件的原始布局。
 
 [产品路线图](specs/product/roadmap.md) · [项目管理规格](specs/001-project-management/spec.md) · [技术设计](specs/001-project-management/plan.md) · [实施任务](specs/001-project-management/tasks.md) · [PR 审查流程](docs/development/review-workflow.md)
+
+正式通道连接失败或费用一直待核对时，见[连接与费用核对](docs/onboarding/platforms.md#live-连接与费用核对)。

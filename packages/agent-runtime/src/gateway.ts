@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { cost, type BeforeForward, type Profile, type TransferReceipt } from '@research/planning'
+import {
+  cost,
+  type BeforeForward,
+  type DeliveryIssue,
+  type Profile,
+  type TransferReceipt,
+} from '@research/planning'
 import { parseResponse } from './metering'
 
 const textBlock = z.object({ type: z.literal('text'), text: z.string() })
@@ -60,9 +66,47 @@ const request = z.strictObject({
 
 export type Transport = (body: object) => Response | Promise<Response>
 
+const endpoint = 'https://api.anthropic.com/v1/messages'
+
+// HEAD must never carry credentials or a body. A method/auth challenge proves reachability only.
+export async function checkNetwork(send: typeof fetch = fetch) {
+  try {
+    const res = await send(endpoint, {
+      method: 'HEAD',
+      redirect: 'error',
+      credentials: 'omit',
+      signal: AbortSignal.timeout(10000),
+    })
+    return res.ok || res.status === 405 || res.status === 401
+  } catch {
+    return false
+  }
+}
+
+const connectFailure = z.object({
+  syscall: z.literal('connect'),
+  code: z.enum(['ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH']),
+})
+
+export function deliveryError(error: unknown): DeliveryIssue {
+  if (!(error instanceof TypeError)) return 'NETWORK_UNKNOWN'
+  const cause = error.cause
+  // Node can race several IPs. Every attempt must have failed before connection.
+  const attempts: unknown[] = cause instanceof AggregateError ? cause.errors : [cause]
+  if (attempts.length && attempts.every((x) => connectFailure.safeParse(x).success))
+    return 'CONNECT_REFUSED'
+  if (
+    z
+      .object({ syscall: z.literal('getaddrinfo'), code: z.enum(['ENOTFOUND', 'EAI_AGAIN']) })
+      .safeParse(cause).success
+  )
+    return 'DNS_FAILED'
+  return 'NETWORK_UNKNOWN'
+}
+
 export function anthropic(credential: () => string): Transport {
   return (body) =>
-    fetch('https://api.anthropic.com/v1/messages', {
+    fetch(endpoint, {
       method: 'POST',
       redirect: 'error',
       credentials: 'omit',
@@ -101,6 +145,8 @@ export function createGateway(
       throw Error('禁止并行转发')
     }
     busy = true
+    let callId: string | undefined
+    let issue: DeliveryIssue | undefined
     try {
       const body = request.parse(raw)
       const messages = body.messages.filter((m) => m.role !== 'system')
@@ -130,14 +176,22 @@ export function createGateway(
         max_tokens: body.max_tokens,
         stream: body.stream ?? false,
       }
-      const callId = randomUUID()
+      callId = randomUUID()
       if (!forward(estimate, callId) || signal.aborted) throw Error('未取得许可')
-      const res = await send(clean)
+      let res: Response
+      try {
+        res = await send(clean)
+      } catch (error) {
+        issue = deliveryError(error)
+        throw error
+      }
+      issue = 'HTTP_ERROR'
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) reject()
         await res.body?.cancel()
         throw Error('请求未完成')
       }
+      issue = 'INVALID_RESPONSE'
       const result = await parseResponse(res, profile.model, clean.stream, (usage) => {
         estimate = cost(profile, sum(usage))
         if (!closed && !signal.aborted && !forward(estimate)) closed = true
@@ -147,7 +201,8 @@ export function createGateway(
       if (closed || signal.aborted) throw Error('已停止')
       return { text: result.text, type: result.type }
     } catch {
-      if (!closed && !signal.aborted) forward(null)
+      if (!closed && !signal.aborted)
+        forward(null, undefined, issue && callId ? { issue, callId } : undefined)
       closed = true
       throw Error('转发已停止，请核对原请求。')
     } finally {

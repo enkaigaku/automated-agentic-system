@@ -142,7 +142,7 @@ it('AC-13 已提交的授权回执无法解析时保留待核对状态，不误�
 it('002A AC-01/03 直接请求报价也检查配置，禁用原因不回显路径', async () => {
   const { valid, provider, send, service, base, id } = setup()
   const path = '/invalid/synthetic-secret-marker'
-  const disabled = configuredProvider(path)
+  const disabled = await configuredProvider(path)
   provider.capabilities = () => disabled.capabilities()
   const overview = overviewSchema.parse(await valid('GET', '', 200))
   expect(overview.availability.enabled).toBe(false)
